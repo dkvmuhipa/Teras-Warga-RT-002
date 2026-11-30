@@ -281,7 +281,7 @@ export const PBBManager: React.FC<PBBManagerProps> = ({ houses = [], pdfConfig }
     setSelectedHouse(house);
     setFormData({
       pbbNop: house.pbbNop || '',
-      pbbTaxpayerName: house.pbbTaxpayerName || house.headOfFamily || '',
+      pbbTaxpayerName: house.pbbTaxpayerName || (house.ownerName && house.ownerName !== '-' ? house.ownerName.toUpperCase() : ''),
       pbbProofAtRt: house.pbbProofAtRt || 'Belum Ada',
       pbbPaymentStatus: house.pbbPaymentStatus || 'Belum Lunas',
       pbbPaidDate: house.pbbPaidDate || '',
@@ -791,9 +791,13 @@ export const PBBManager: React.FC<PBBManagerProps> = ({ houses = [], pdfConfig }
                             <span className="font-mono font-bold text-xs text-indigo-900 bg-indigo-50/80 px-2 py-0.5 rounded border border-indigo-100">
                               {house.pbbNop}
                             </span>
-                            {house.pbbTaxpayerName && house.pbbTaxpayerName !== house.headOfFamily && (
+                            {(house.pbbTaxpayerName || house.ownerName) && (
                               <p className="text-[10px] text-slate-500 font-medium mt-0.5">
-                                a.n {house.pbbTaxpayerName}
+                                a.n {house.pbbTaxpayerName || house.ownerName}
+                                {house.pbbTaxpayerName && house.ownerName && house.ownerName !== '-' &&
+                                  house.pbbTaxpayerName.trim().toUpperCase() !== house.ownerName.trim().toUpperCase() && (
+                                  <span className="ml-1 text-amber-700 font-semibold" title={`Nama SK: ${house.ownerName}`}>• beda dgn SK</span>
+                                )}
                               </p>
                             )}
                           </div>
@@ -955,12 +959,24 @@ export const PBBManager: React.FC<PBBManagerProps> = ({ houses = [], pdfConfig }
                 </label>
                 <input
                   type="text"
-                  placeholder="Nama pemilik/WP tertera di surat..."
+                  placeholder="Sesuai nama pemilik di SK Huntap..."
                   value={formData.pbbTaxpayerName}
                   onChange={(e) => setFormData({ ...formData, pbbTaxpayerName: e.target.value })}
                   className="w-full px-3 py-2 bg-slate-50 focus:bg-white text-xs font-semibold rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
                 />
-                <p className="text-[10px] text-slate-400 mt-1">Bisa berbeda jika belum balik nama dari developer/pemilik lama.</p>
+                <p className="text-[10px] text-slate-400 mt-1">
+                  Mengikuti Nama di SK Huntap{selectedHouse?.ownerName && selectedHouse.ownerName !== '-' ? `: ${selectedHouse.ownerName}` : ''}.
+                  {selectedHouse?.ownerName && selectedHouse.ownerName !== '-' &&
+                    formData.pbbTaxpayerName.trim().toUpperCase() !== selectedHouse.ownerName.trim().toUpperCase() && (
+                    <button
+                      type="button"
+                      onClick={() => setFormData({ ...formData, pbbTaxpayerName: selectedHouse.ownerName!.toUpperCase() })}
+                      className="ml-1 text-emerald-700 font-bold hover:underline cursor-pointer"
+                    >
+                      Samakan dengan SK
+                    </button>
+                  )}
+                </p>
               </div>
             </div>
 

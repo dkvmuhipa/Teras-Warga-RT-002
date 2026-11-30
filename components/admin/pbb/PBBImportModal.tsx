@@ -77,7 +77,7 @@ const HEADER_ALIASES: Record<string, string> = {
   'nomor unit': 'number', 'no unit': 'number', 'no. unit': 'number', nomor: 'number', no: 'number',
   'nama kk': 'headOfFamily', 'nama penghuni / kk': 'headOfFamily', 'nama penghuni': 'headOfFamily',
   nop: 'pbbNop', 'nomor objek pajak': 'pbbNop', 'nomor objek pajak (nop)': 'pbbNop',
-  'nama wajib pajak': 'pbbTaxpayerName', 'nama di sppt': 'pbbTaxpayerName', 'nama wajib pajak (sppt)': 'pbbTaxpayerName',
+  'nama wajib pajak': 'pbbTaxpayerName', 'nama di sppt': 'pbbTaxpayerName', 'nama wajib pajak (sppt)': 'pbbTaxpayerName', 'nama wajib pajak (= nama sk)': 'pbbTaxpayerName',
   tahun: 'pbbYear', 'tahun pajak': 'pbbYear',
   nominal: 'pbbAmount', 'nominal pbb': 'pbbAmount', 'nominal pbb (rp)': 'pbbAmount', ketetapan: 'pbbAmount',
   'pengambilan sppt': 'pbbStatus', 'status sppt': 'pbbStatus', 'pengambilan sppt (sudah/belum)': 'pbbStatus',
@@ -124,7 +124,7 @@ export const PBBImportModal: React.FC<PBBImportModalProps> = ({ isOpen, onClose,
         { header: 'Nomor Unit', key: 'number', width: 11 },
         { header: 'Nama KK', key: 'headOfFamily', width: 24 },
         { header: 'NOP', key: 'pbbNop', width: 28 },
-        { header: 'Nama Wajib Pajak (SPPT)', key: 'pbbTaxpayerName', width: 26 },
+        { header: 'Nama Wajib Pajak (= Nama SK)', key: 'pbbTaxpayerName', width: 28 },
         { header: 'Tahun', key: 'pbbYear', width: 8 },
         { header: 'Nominal PBB (Rp)', key: 'pbbAmount', width: 16 },
         { header: 'Pengambilan SPPT (Sudah/Belum)', key: 'pbbStatus', width: 28 },
@@ -144,7 +144,7 @@ export const PBBImportModal: React.FC<PBBImportModalProps> = ({ isOpen, onClose,
           number: h.number,
           headOfFamily: h.headOfFamily && h.headOfFamily !== '-' ? h.headOfFamily : '',
           pbbNop: h.pbbNop || '',
-          pbbTaxpayerName: h.pbbTaxpayerName || '',
+          pbbTaxpayerName: h.pbbTaxpayerName || (h.ownerName && h.ownerName !== '-' ? h.ownerName.toUpperCase() : ''),
           pbbYear: h.pbbYear || selectedYear,
           pbbAmount: h.pbbAmount || null,
           pbbStatus: h.pbbStatus === 'Sudah Diambil' ? 'Sudah' : 'Belum',
@@ -252,8 +252,17 @@ export const PBBImportModal: React.FC<PBBImportModalProps> = ({ isOpen, onClose,
           else setField('pbbNop', value);
         }
 
+        // Nama Wajib Pajak = Nama Pemilik di SK Huntap
+        const skName = house.ownerName && house.ownerName.trim() !== '-' ? house.ownerName.trim().toUpperCase() : '';
         const taxName = String(raw.pbbTaxpayerName ?? '').trim().toUpperCase();
-        if (taxName) setField('pbbTaxpayerName', taxName);
+        if (taxName) {
+          setField('pbbTaxpayerName', taxName);
+          if (skName && taxName.replace(/\s+/g, ' ') !== skName.replace(/\s+/g, ' ')) {
+            pr.warnings.push(`Nama SPPT "${taxName}" berbeda dengan Nama SK "${skName}"`);
+          }
+        } else if (skName && !house.pbbTaxpayerName) {
+          setField('pbbTaxpayerName', skName, `${skName} (dari SK)`);
+        }
 
         const year = String(raw.pbbYear ?? '').replace(/\D/g, '');
         if (year) {
