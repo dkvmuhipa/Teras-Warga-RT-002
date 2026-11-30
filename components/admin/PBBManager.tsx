@@ -12,6 +12,7 @@ import { updateHouseData } from '../../services/databaseService';
 import { naturalSortBlockAndNumber, exportPBBReportExcel } from '../../services/excelService';
 import { generatePBBReportPDF, generatePBBRecapPDF, PBBRecapPrintOptions } from '../../services/pdfService';
 import { useConfirm } from '../../context/ConfirmContext';
+import { PBBImportModal } from './pbb/PBBImportModal';
 
 interface PBBManagerProps {
   houses: House[];
@@ -42,6 +43,7 @@ export const PBBManager: React.FC<PBBManagerProps> = ({ houses = [], pdfConfig }
   const [selectedHouse, setSelectedHouse] = useState<House | null>(null);
   const [isBatchModalOpen, setIsBatchModalOpen] = useState(false);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [printColumns, setPrintColumns] = useState({
     unit: true,
     headOfFamily: true,
@@ -436,6 +438,16 @@ export const PBBManager: React.FC<PBBManagerProps> = ({ houses = [], pdfConfig }
             >
               <Layers size={13} />
               <span>Aksi Massal</span>
+            </button>
+
+            {/* Import Massal NOP / SPPT */}
+            <button
+              onClick={() => setIsImportModalOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-2 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold transition-colors shadow-xs active:scale-95 cursor-pointer"
+              title="Import massal NOP & status SPPT dari file Excel"
+            >
+              <Download size={13} className="rotate-180" />
+              <span>Import NOP Excel</span>
             </button>
 
             {/* Export Excel */}
@@ -1505,6 +1517,13 @@ export const PBBManager: React.FC<PBBManagerProps> = ({ houses = [], pdfConfig }
           </div>
         </div>
       </Modal>
+
+      <PBBImportModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+        houses={houses}
+        selectedYear={selectedYear}
+      />
 
     </div>
   );
