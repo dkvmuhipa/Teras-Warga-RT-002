@@ -3,7 +3,7 @@ import {
   FileSpreadsheet, FileText, CheckCircle2, XCircle, AlertCircle, 
   Search, Filter, Download, Printer, Edit3, Sliders, Calendar, 
   Building2, Sparkles, RefreshCw, Check, X, Layers, ShieldCheck, 
-  ArrowUpDown, ExternalLink, Info, CheckCheck, Landmark, Copy, Server
+  ArrowUpDown, ExternalLink, Info, CheckCheck, Landmark, Copy
 } from 'lucide-react';
 import { House, PdfConfig } from '../../types';
 import { Modal } from '../ui/Modal';
@@ -13,7 +13,6 @@ import { naturalSortBlockAndNumber, exportPBBReportExcel } from '../../services/
 import { generatePBBReportPDF, generatePBBRecapPDF, PBBRecapPrintOptions } from '../../services/pdfService';
 import { useConfirm } from '../../context/ConfirmContext';
 import { PBBImportModal } from './pbb/PBBImportModal';
-import { PBBInquiryModal } from './pbb/PBBInquiryModal';
 
 interface PBBManagerProps {
   houses: House[];
@@ -45,8 +44,6 @@ export const PBBManager: React.FC<PBBManagerProps> = ({ houses = [], pdfConfig }
   const [isBatchModalOpen, setIsBatchModalOpen] = useState(false);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
-  const [isInquiryModalOpen, setIsInquiryModalOpen] = useState(false);
-  const [inquiryTargetHouse, setInquiryTargetHouse] = useState<House | null>(null);
   const [printColumns, setPrintColumns] = useState({
     unit: true,
     headOfFamily: true,
@@ -443,19 +440,6 @@ export const PBBManager: React.FC<PBBManagerProps> = ({ houses = [], pdfConfig }
               <span>Aksi Massal</span>
             </button>
 
-            {/* Cek Tagihan PPOB */}
-            <button
-              onClick={() => {
-                setInquiryTargetHouse(null);
-                setIsInquiryModalOpen(true);
-              }}
-              className="flex items-center gap-1.5 px-3 py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-xl text-xs font-bold transition-colors shadow-xs active:scale-95 cursor-pointer"
-              title="Cek status bayar PBB via API Inquiry PPOB (Digiflazz)"
-            >
-              <Server size={13} />
-              <span>Cek Tagihan PPOB</span>
-            </button>
-
             {/* Import Massal NOP / SPPT */}
             <button
               onClick={() => setIsImportModalOpen(true)}
@@ -820,18 +804,6 @@ export const PBBManager: React.FC<PBBManagerProps> = ({ houses = [], pdfConfig }
                               >
                                 <Copy size={12} />
                               </button>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setInquiryTargetHouse(house);
-                                  setIsInquiryModalOpen(true);
-                                }}
-                                className="px-1.5 py-0.5 rounded-md text-[10px] font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 transition-colors cursor-pointer"
-                                title="Cek status lunas/tagihan unit ini via API PPOB"
-                              >
-                                Cek PPOB
-                              </button>
                             </div>
                             {(house.pbbTaxpayerName || house.ownerName) && (
                               <p className="text-[10px] text-slate-500 font-medium mt-0.5">
@@ -981,22 +953,9 @@ export const PBBManager: React.FC<PBBManagerProps> = ({ houses = [], pdfConfig }
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* NOP */}
               <div>
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <label className="block text-xs font-bold text-slate-700">
-                    Nomor Objek Pajak (NOP)
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsDetailModalOpen(false);
-                      setInquiryTargetHouse({ ...selectedHouse, pbbNop: formData.pbbNop });
-                      setIsInquiryModalOpen(true);
-                    }}
-                    className="text-[11px] font-bold text-sky-700 hover:underline flex items-center gap-1 cursor-pointer"
-                  >
-                    <Server size={11} /> Cek Tagihan PPOB
-                  </button>
-                </div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Nomor Objek Pajak (NOP)
+                </label>
                 <input
                   type="text"
                   placeholder="Contoh: 72.71.010.001.002-0003.0"
@@ -1594,17 +1553,6 @@ export const PBBManager: React.FC<PBBManagerProps> = ({ houses = [], pdfConfig }
         onClose={() => setIsImportModalOpen(false)}
         houses={houses}
         selectedYear={selectedYear}
-      />
-
-      <PBBInquiryModal
-        isOpen={isInquiryModalOpen}
-        onClose={() => {
-          setIsInquiryModalOpen(false);
-          setInquiryTargetHouse(null);
-        }}
-        houses={houses}
-        selectedYear={selectedYear}
-        initialHouse={inquiryTargetHouse}
       />
 
     </div>

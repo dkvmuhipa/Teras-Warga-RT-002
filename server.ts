@@ -10,11 +10,6 @@ import { v2 as cloudinary } from "cloudinary";
 import multer from "multer";
 import "dotenv/config";
 import { GoogleGenAI } from "@google/genai";
-import {
-  fetchDigiflazzPbbSkus,
-  getPublicPpobStatus,
-  runDigiflazzPbbInquiry
-} from "./api/_lib/pbbPpob";
 
 // Process-level crash prevention for transient stream or network rejections
 process.on('uncaughtException', (err: any) => {
@@ -1585,62 +1580,6 @@ Salam hangat rukun warga,
     } catch (error: any) {
       console.warn("⚠️ [Generate Broadcast] Service fallback mode active (API key is unconfigured or inactive).");
       res.json({ success: true, text: getFallbackBroadcastDraft(topic, type, tone, dataContext) });
-    }
-  });
-
-  // PBB PPOB Inquiry (Digiflazz Pasca)
-  app.post("/api/pbb/inquiry", async (req, res) => {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return res.status(401).json({ error: "Unauthorized: Token admin diperlukan untuk cek tagihan PPOB." });
-    }
-    if (admin.apps.length > 0) {
-      const token = authHeader.replace(/^Bearer\s+/i, "").trim();
-      try {
-        const decoded = await admin.auth().verifyIdToken(token);
-        const email = (decoded.email || "").toLowerCase().trim();
-        const isSuper =
-          email === "admin@teras.id" ||
-          email === "dkvsmkmuhipa@gmail.com" ||
-          email === "irfanarianto.id@gmail.com" ||
-          decoded.superAdmin === true ||
-          decoded.admin === true;
-        if (!isSuper) {
-          const firestore = admin.firestore();
-          const [platformDoc, adminDoc] = await Promise.all([
-            firestore.collection("platform_admins").doc(email).get().catch(() => null),
-            firestore.collection("admins").doc(email).get().catch(() => null)
-          ]);
-          if (!platformDoc?.exists && !adminDoc?.exists) {
-            return res.status(403).json({ error: "Forbidden: Hanya pengurus/admin RT yang dapat menjalankan inquiry PPOB." });
-          }
-        }
-      } catch (_) {
-        return res.status(401).json({ error: "Unauthorized: Sesi login tidak valid atau telah kedaluwarsa." });
-      }
-    }
-
-    const { action = "inquiry", nop, year, skuCode, forceRefresh } = req.body || {};
-    try {
-      if (action === "status") {
-        return res.json(getPublicPpobStatus());
-      }
-      if (action === "pricelist") {
-        const result = await fetchDigiflazzPbbSkus(Boolean(forceRefresh));
-        return res.json(result);
-      }
-      if (action === "inquiry") {
-        const result = await runDigiflazzPbbInquiry({ nop, year, skuCode });
-        return res.json(result);
-      }
-      return res.status(400).json({ error: `Action tidak dikenal: ${action}` });
-    } catch (error: any) {
-      console.error("❌ [Local PBB PPOB Inquiry] Error:", error?.message || error);
-      return res.status(500).json({
-        ok: false,
-        billStatus: "error",
-        message: error?.message || "Terjadi kesalahan saat menghubungi server PPOB."
-      });
     }
   });
 
