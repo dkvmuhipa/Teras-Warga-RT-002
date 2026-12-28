@@ -5,7 +5,7 @@ import { Button } from '../ui/Button';
 import { Plus, Trash2, Edit2, Save, X, MapPin, Wand2, ShieldCheck } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { useConfirm } from '../../context/ConfirmContext';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { MapLayout } from '../HouseMap';
 
 interface CheckpointManagerProps {

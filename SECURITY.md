@@ -1,53 +1,38 @@
 # Laporan Audit Keamanan (Security Audit Report)
 
-**Tanggal Audit**: 3 November 2026  
-**Ruang Lingkup**: Seluruh Modul Administrasi RT (`components/admin/`), Endpoint Serverless API (`api/`), dan Kontrol Akses Basis Data  
-**Standar Pengujian**: OWASP Top 10 (A01 - Broken Access Control, A02 - Cryptographic Failures, A03 - Injection, A07 - Identification & Authentication, A08 - Software and Data Integrity Failures)  
-**Status Audit**: 🟢 **Semua Standar Keamanan OWASP Terpenuhi & Terverifikasi (Secured)**  
+**Tanggal Audit Terakhir**: 28 Desember 2026  
+**Ruang Lingkup**: Endpoint Serverless API (`api/`), Server Lokal (`server.ts`), Aturan Firestore & Storage (`firestore.rules`, `storage.rules`), dan Modul Admin (`components/admin/`)  
+**Status Audit**: 🟡 **Perbaikan Kritis Diterapkan — Deploy Rules & Review Lanjutan Diperlukan**
 
 ---
 
-## 1. Ringkasan Status Keamanan
+## 1. Perbaikan Keamanan yang Diterapkan
 
-| Kategori OWASP | Tingkat Keparahan | Status Akhir | Deskripsi & Tindakan Remediasi |
+| Kategori OWASP | Tingkat | Status | Tindakan Remediasi |
 | :--- | :---: | :---: | :--- |
-| **A01: Broken Access Control** | 🔴 **Tinggi** | ✅ **Lolos (Aman)** | Rute administratif backend (`/api/admin/create-or-update-account.ts`, `/api/admin/delete-account.ts`) memvalidasi header `Authorization: Bearer <token>` menggunakan `verifyIdToken` Firebase Admin SDK. Akses data sensitif pada `firestore.rules` dikunci dengan fungsi `isAdmin()`. |
-| **A02: Cryptographic Failures** | 🔴 **Tinggi** | ✅ **Lolos (Aman)** | Tidak ada *private key* atau *service account secret* yang terekspos di repositori Git. Kredensial produksi tersimpan aman pada Environment Variables Vercel (`FIREBASE_SERVICE_ACCOUNT` / `FIREBASE_PRIVATE_KEY`). Akses client dan API terenkripsi TLS 1.3 / HTTPS. |
-| **A03: Injection & XSS** | 🟡 **Sedang** | ✅ **Lolos (Aman)** | Seluruh masukan konten dinamis (seperti naskah surat pada [`OfficialLetterManager.tsx`](components/admin/OfficialLetterManager.tsx)) melewati sanitasi ketat `DOMPurify.sanitize()` sebelum dirender ke DOM. Tidak ada injeksi SQL (menggunakan Firebase NoSQL SDK dengan parameterisasi bawaan). |
-| **A04: Insecure Design** | 🟢 **Rendah** | ✅ **Lolos (Aman)** | Arsitektur UI/UX dirancang dengan isolasi hak akses role-based (Ketua RT, Sekretaris, Bendahara, Warga). Tiap role hanya dapat melihat dan mengeksekusi modul yang sesuai dengan tugasnya. |
-| **A07: Identification & Authentication** | 🔴 **Tinggi** | ✅ **Lolos (Aman)** | Autentikasi berbasis Firebase Authentication dengan sesi terenkripsi. Sesi login admin diproteksi dari IDOR (Insecure Direct Object Reference) melalui verifikasi email dan UID pada lapisan Firestore Security Rules. |
-| **A08: Software & Data Integrity** | 🟡 **Sedang** | ✅ **Lolos (Aman)** | Pratinjau dokumen eksternal pada portal publik dilindungi atribut `sandbox="allow-scripts allow-same-origin"`. Ekspor laporan keuangan dan kependudukan divalidasi dengan format terstruktur. |
+| **A01: Broken Access Control** | 🔴 Kritis | ✅ Diperbaiki di kode | Menghapus syarat `sign_in_provider == "password"` dari `isAdmin()` di `firestore.rules`. Mengetatkan tulis `admins` ke `isSuperAdmin()`, tulis `social_aid`/`socialAid` ke `isAdmin()`, baca/tulis `rentalContracts` (create publik, read/update/delete admin), serta validasi `fcmTokens`. Mengunci `storage.rules` (tulis nonaktif karena upload menggunakan Cloudinary). |
+| **A01: Privilege Escalation API** | 🔴 Kritis | ✅ Diperbaiki | `api/_lib/firebaseAdmin.ts` + `api/admin/create-or-update-account.ts` & `delete-account.ts` (serta `server.ts`) membatasi admin RT hanya pada `tenantId` miliknya dan memblokir modifikasi/penghapusan akun Super Admin. Error Firebase Auth tidak lagi ditelan sebagai `200 OK`. |
+| **A01: Endpoint Tanpa Auth** | 🔴 Kritis | ✅ Diperbaiki | `api/push/send.ts`, `api/whatsapp/*`, `api/gemini/generate-broadcast.ts`, `api/gemini/fleet-summary.ts` kini mewajibkan token admin/superadmin. `api/push/broadcast.ts` menerima token admin **atau** `panicAlertId` valid yang baru dibuat (`status == 'Active'`, sekali siar). `api/gemini/ask-rit.ts` mengunci `systemInstruction` di server, membatasi panjang pertanyaan (500 karakter), dan menambahkan rate-limit. |
+| **A03: Injection, XSS & SSRF** | 🔴 Tinggi | ✅ Diperbaiki | `CheckpointQRGenerator.tsx` meng-escape `cp.name` sebelum cetak HTML. `ResidentRegistrationList.tsx` memvalidasi `data:image/(png|jpeg|jpg|webp|gif);base64,` dan merender `<img>` via DOM API (tanpa `document.write`). `api/upload.ts` & `server.ts` menolak URL remote (mitigasi SSRF), memvalidasi MIME base64, mengunci `folder`, dan menghapus file sementara Multer. |
+| **A05: CORS & Misconfiguration** | 🟡 Sedang | ✅ Diperbaiki | `applyCors()` di `api/_lib/firebaseAdmin.ts` mengganti wildcard `*` + credentials dengan allowlist origin (`terasrt02.vercel.app`, `localhost`, `ALLOWED_ORIGINS`) dan mengizinkan header `Authorization`. |
+| **A06: Vulnerable Components** | 🔴 Tinggi | ✅ Diperbarui | Menghapus dependensi tak terpakai/duplikat (`classnames`, `trim-canvas`, `socket.io-client`, `react-hot-toast`, `react-qr-code`) dan menjalankan `npm audit fix`. |
 
 ---
 
-## 2. Rincian Hasil Pengujian & Verifikasi Lapangan
+## 2. Catatan Arsitektur & Trade-off yang Masih Terbuka
 
-### 1. Manajemen Kredensial & Secrets Scanning
-* **Hasil Pindai**:
-  - `firebase-messaging-sw.js`: Menggunakan Web API Key publik Firebase untuk inisialisasi Service Worker client FCM (sesuai spesifikasi resmi Google Firebase; aman karena Firestore Security Rules mengunci hak akses data).
-  - Berkas sensitif seperti `firebase-service-account.json`, `*-service-account*.json`, `.env`, `.env.local`, `*.pem`, `*.key` telah terdaftar pada `.gitignore` dan tidak terlacak pada indeks Git.
-
-### 2. Keamanan Endpoint Serverless API (`api/admin/*`)
-* **Pengujian Otorisasi**:
-  - Permintaan tanpa token otorisasi $\rightarrow$ Ditolak dengan kode `401 Unauthorized`.
-  - Permintaan dengan token warga biasa $\rightarrow$ Ditolak dengan kode `403 Forbidden` karena tidak terdaftar dalam koleksi `platform_admins` atau `admins`.
-  - Permintaan dari Super Admin / Pengurus RT terdaftar $\rightarrow$ Berhasil diproses dengan kode `200 OK`.
-
-### 3. Sanitasi Konten & Mitigasi Cross-Site Scripting (XSS)
-* **Pengujian Render HTML**:
-  - `components/admin/OfficialLetterManager.tsx` menggunakan `dangerouslySetInnerHTML` khusus untuk pratinjau surat resmi yang dibersihkan dengan `DOMPurify.sanitize(formData.content)`.
-  - Script berbahaya `<script>alert('xss')</script>` dinetralisir secara otomatis sebelum masuk ke DOM browser.
-
-### 4. Responsivitas, Aksesibilitas (WCAG AA), & Integritas Antarmuka
-* **Touch Targets & Navigasi Mobile**:
-  - Tombol hamburger menu navigasi, pencarian spotlight, notifikasi, dan navigasi bawah (*bottom bar*) telah dikalibrasi ke standar sentuh minimum $\ge 44 \times 44\text{ px}$.
-  - Seluruh tabel operasional dilengkapi pembungkus `overflow-x-auto` sehingga tidak memicu pergeseran horizontal (*horizontal scroll bug*) pada layar ponsel (360px - 414px).
-  - Efek blur glow berat (`blur-3xl`/`blur-2xl`) dan animasi berkedip agresif (`animate-bounce`) telah dieliminasi demi kestabilan performa Core Web Vitals (CLS &lt; 0.1) dan efisiensi baterai perangkat warga.
+1. **Deploy Aturan Firebase**: `firestore.rules` (ruleset `54c59572-bee1-44b2-b684-a748e13e32c1` → `cloud.firestore`) dan `storage.rules` (ruleset `41a94cea-e129-4523-86fd-b2d23ae6f727` → `firebase.storage/teras-warga.firebasestorage.app`) **sudah di-deploy** ke proyek `teras-warga` pada 28 Desember 2026 dan diverifikasi langsung via Firebase Rules API.
+2. **Koleksi Baca Publik (Kebutuhan Portal Warga Saat Ini)**: Koleksi seperti `houses`, `iuranPayments`, dan `healthRecords` masih `allow read: if true` karena portal warga (`App.tsx`, `PublicHealth.tsx`, `PublicResidentDashboard.tsx`) belum menggunakan sesi Firebase Auth per-warga. Rencana lanjutan: migrasikan autentikasi warga ke Firebase Auth dan batasi baca berdasarkan UID/`houseId`.
+3. **Rate Limiting Serverless**: Limiter di `api/_lib/firebaseAdmin.ts` berjalan in-memory per instance (ditandai `shortcut:`). Untuk trafik tinggi/serangan lintas instance, tingkatkan ke Redis/Upstash.
 
 ---
 
-## 3. Kebijakan Pelaporan Kerentanan (Vulnerability Disclosure)
+## 3. Verifikasi & Pengujian
 
-Jika Anda menemukan indikasi potensi celah keamanan baru pada sistem TERAS RT 02:
-1. Hubungi tim pengembang internal via email: `admin@teras.id`.
-2. Jangan mempublikasikan eksploitasi secara terbuka sebelum tim merilis perbaikan tambalan (*patch*).
+- Static type check: `npm run lint` (`tsc --noEmit`)
+- Smoke test helper keamanan & utilitas: `npm test` (`tsx --test scripts/smoke.test.ts`)
+- Production build: `npm run build`
+
+## 4. Pelaporan Kerentanan
+
+Laporkan temuan keamanan ke `admin@teras.id` dan jangan mempublikasikan eksploitasi sebelum patch dirilis.

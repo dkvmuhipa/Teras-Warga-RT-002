@@ -26,7 +26,6 @@ service cloud.firestore {
          request.auth.token.email == "irfanarianto.id@gmail.com" ||
          request.auth.token.email == "rt002.tondo@teraswarga.id" ||
          request.auth.token.email.matches('.*@teraswarga\\.id$') ||
-         request.auth.token.firebase.sign_in_provider == "password" ||
          exists(/databases/$(database)/documents/admins/$(request.auth.token.email)) ||
          exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
     }
@@ -91,10 +90,10 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Central Admin List
+    // Central Admin List (only Super Admin can grant/revoke admin records)
     match /admins/{id} {
       allow read: if isAuthenticated();
-      allow write: if isAdmin();
+      allow write: if isSuperAdmin();
     }
 
     // Houses
@@ -280,7 +279,7 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Health Records
+    // Health Records (used by PublicHealth Posyandu lookup; writes restricted to admin)
     match /healthRecords/{id} {
       allow read: if true;
       allow write: if isAdmin();
@@ -353,11 +352,13 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // FCM Tokens
+    // FCM Tokens (devices may register/refresh their own token; no public read/delete)
     match /fcmTokens/{id} {
-      allow create, update: if true;
-      allow read: if isAdmin();
-      allow delete: if isAdmin();
+      allow create, update: if request.resource.data.keys().hasAll(['token']) &&
+        request.resource.data.token is string &&
+        request.resource.data.token.size() > 10 &&
+        request.resource.data.token.size() <= 4096;
+      allow read, delete: if isAdmin();
     }
 
     // Configs
@@ -426,10 +427,10 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Rental Contracts (Buku Kontrak & Rumah Sewa RT)
+    // Rental Contracts (public form can create; admin-only read/update/delete)
     match /rentalContracts/{id} {
-      allow read, create: if true;
-      allow update, delete: if isAdmin();
+      allow create: if true;
+      allow read, update, delete: if isAdmin();
     }
 
     // Meeting Minutes (Buku Notula & Kesepakatan Musyawarah RT 02)
@@ -457,11 +458,11 @@ service cloud.firestore {
     // Social Aid & Logistics Distribution (Bansos, Sembako Murah, & Bantuan Warga)
     match /social_aid/{id} {
       allow read: if true;
-      allow write: if isAdmin() || isAuthenticated();
+      allow write: if isAdmin();
     }
     match /socialAid/{id} {
       allow read: if true;
-      allow write: if isAdmin() || isAuthenticated();
+      allow write: if isAdmin();
     }
 
     // Default Deny Catch-all

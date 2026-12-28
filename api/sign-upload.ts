@@ -1,7 +1,12 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { v2 as cloudinary } from 'cloudinary';
+import {
+  applyCors,
+  getClientIp,
+  isRateLimited,
+  sanitizeUploadFolder,
+} from './_lib/firebaseAdmin';
 
-// Configure Cloudinary
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME || 'dwybhobnw',
   api_key: process.env.CLOUDINARY_API_KEY,
@@ -9,26 +14,27 @@ cloudinary.config({
 });
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  // Allow CORS
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,POST');
-  res.setHeader('Access-Control-Allow-Headers', 'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version');
+  if (applyCors(req, res, 'GET,OPTIONS,POST')) return;
 
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
+  if (req.method !== 'GET' && req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method Not Allowed' });
+  }
+
+  const ip = getClientIp(req);
+  if (isRateLimited(`sign-upload:${ip}`, 30, 60_000)) {
+    return res.status(429).json({ error: 'Terlalu banyak permintaan unggah. Coba lagi sebentar.' });
   }
 
   try {
-    const timestamp = Math.round(new Date().getTime() / 1000);
-    const folder = 'teras-warga';
     const apiSecret = process.env.CLOUDINARY_API_SECRET || '';
+    if (!apiSecret || !process.env.CLOUDINARY_API_KEY) {
+      return res.status(503).json({ error: 'Layanan unggah belum dikonfigurasi di server.' });
+    }
 
-    // Generate signature using Cloudinary API Secret
-    const signature = cloudinary.utils.api_sign_request(
-      { timestamp, folder },
-      apiSecret
-    );
+    const timestamp = Math.round(Date.now() / 1000);
+    const folder = sanitizeUploadFolder(req.query?.folder || req.body?.folder);
+
+    const signature = cloudinary.utils.api_sign_request({ timestamp, folder }, apiSecret);
 
     return res.status(200).json({
       signature,
@@ -39,7 +45,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       uploadPreset: process.env.CLOUDINARY_UPLOAD_PRESET || '',
     });
   } catch (error: any) {
-    console.error('Cloudinary Sign Error:', error);
-    return res.status(500).json({ error: error.message || 'Failed to sign upload' });
+    console.error('Cloudinary Sign Error:', error?.message);
+    return res.status(500).json({ error: 'Gagal membuat tanda tangan unggah.' });
   }
 }

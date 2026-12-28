@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { applyCors, formatUsgsLocation, formatWitaDate } from './_lib/firebaseAdmin';
 
 let eqCache: {
   data: any;
@@ -7,28 +8,21 @@ let eqCache: {
 const CACHE_DURATION_MS = 2 * 60 * 1000;
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version');
-
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
-  }
+  if (applyCors(req, res, 'GET,OPTIONS')) return;
 
   const now = Date.now();
-  if (eqCache && (now - eqCache.timestamp < CACHE_DURATION_MS)) {
+  if (eqCache && now - eqCache.timestamp < CACHE_DURATION_MS) {
     return res.status(200).json(eqCache.data);
   }
 
   const BMKG_HEADERS = {
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-    'Accept': 'application/json, text/plain, */*',
+    Accept: 'application/json, text/plain, */*',
     'Accept-Language': 'id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7',
-    'Referer': 'https://www.bmkg.go.id/',
-    'Origin': 'https://www.bmkg.go.id',
+    Referer: 'https://www.bmkg.go.id/',
+    Origin: 'https://www.bmkg.go.id',
     'Cache-Control': 'no-cache',
-    'Pragma': 'no-cache'
+    Pragma: 'no-cache',
   };
 
   try {
@@ -48,27 +42,27 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     let feltData: any = null;
 
     if (latestRes.status === 'fulfilled' && latestRes.value.ok) {
-      try { latestData = await latestRes.value.json(); } catch (_) {}
+      try { latestData = await latestRes.value.json(); } catch {}
     }
     if (recentM5Res.status === 'fulfilled' && recentM5Res.value.ok) {
-      try { recentM5Data = await recentM5Res.value.json(); } catch (_) {}
+      try { recentM5Data = await recentM5Res.value.json(); } catch {}
     }
     if (feltRes.status === 'fulfilled' && feltRes.value.ok) {
-      try { feltData = await feltRes.value.json(); } catch (_) {}
+      try { feltData = await feltRes.value.json(); } catch {}
     }
 
     if (latestData || recentM5Data || feltData) {
       const responseData = {
         latest: latestData?.Infogempa?.gempa || null,
         recentM5: recentM5Data?.Infogempa?.gempa || [],
-        felt: feltData?.Infogempa?.gempa || []
+        felt: feltData?.Infogempa?.gempa || [],
       };
       eqCache = { data: responseData, timestamp: Date.now() };
       return res.status(200).json(responseData);
     }
 
     throw new Error('BMKG primary feeds empty');
-  } catch (bmkgError: any) {
+  } catch {
     try {
       const usgsController = new AbortController();
       const usgsTimeout = setTimeout(() => usgsController.abort(), 4000);
@@ -92,32 +86,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const depth = feat.geometry.coordinates[2];
         const dateObj = new Date(feat.properties.time);
 
-        const formattedDate = dateObj.toLocaleDateString('id-ID', {
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric'
-        }).replace(/\./g, '');
+        const formattedDate = formatWitaDate(dateObj);
+        const formattedTime =
+          dateObj.toLocaleTimeString('id-ID', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false,
+            timeZone: 'Asia/Makassar',
+          }) + ' WITA';
 
-        const formattedTime = dateObj.toLocaleTimeString('id-ID', {
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-          hour12: false,
-          timeZone: 'Asia/Makassar'
-        }) + ' WITA';
-
-        let locationName = feat.properties.place || 'Sulawesi Tengah, Indonesia';
-        locationName = locationName
-          .replace(/km\s+([N|S|E|W|NE|NW|SE|SW]+)\s+of\+?/i, (_: string, p1: string) => {
-            const dirMap: Record<string, string> = {
-              N: 'Utara', S: 'Selatan', E: 'Timur', W: 'Barat',
-              NE: 'Timur Laut', NW: 'Barat Laut', SE: 'Tenggara', SW: 'Barat Daya'
-            };
-            return `km ${dirMap[p1.toUpperCase()] || p1} dari `;
-          })
-          .replace(/Indonesia/gi, 'Sulawesi Tengah')
-          .trim();
-
+        const locationName = formatUsgsLocation(feat.properties.place);
         const isFelt = feat.properties.felt && feat.properties.felt > 0;
         const mmiVal = feat.properties.mmi || (isFelt ? 2 : null);
 
@@ -133,20 +112,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           Wilayah: locationName,
           Potensi: feat.properties.tsunami === 1 ? 'Berpotensi tsunami' : 'Tidak berpotensi tsunami',
           Dirasakan: isFelt ? `${mmiVal} MMI` : '-',
-          Shakemap: null
+          Shakemap: null,
         };
       });
 
       const responseData = {
         latest: mappedList[0] || null,
         recentM5: mappedList.filter((item: any) => parseFloat(item.Magnitude) >= 5.0).slice(0, 15),
-        felt: mappedList.filter((item: any) => item.Dirasakan !== '-').slice(0, 15)
+        felt: mappedList.filter((item: any) => item.Dirasakan !== '-').slice(0, 15),
       };
 
       eqCache = { data: responseData, timestamp: Date.now() };
       return res.status(200).json(responseData);
     } catch (fallbackError: any) {
-      console.error('USGS Fallback failed:', fallbackError);
+      console.error('USGS Fallback failed:', fallbackError?.message);
+      if (eqCache) {
+        return res.status(200).json(eqCache.data);
+      }
       return res.status(500).json({ error: 'Failed to fetch earthquake data' });
     }
   }

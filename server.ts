@@ -10,6 +10,14 @@ import { v2 as cloudinary } from "cloudinary";
 import multer from "multer";
 import "dotenv/config";
 import { GoogleGenAI } from "@google/genai";
+import {
+  formatUsgsLocation,
+  formatWitaDate,
+  isTargetSuperAdmin,
+  parseSafeUploadDataUrl,
+  sanitizeUploadFolder,
+  verifyAdminRequest,
+} from "./api/_lib/firebaseAdmin";
 
 // Process-level crash prevention for transient stream or network rejections
 process.on('uncaughtException', (err: any) => {
@@ -201,9 +209,13 @@ async function startServer() {
 
   // Super Admin: Create or Update Admin Account in Firebase Auth & Firestore
   app.post("/api/admin/create-or-update-account", async (req, res) => {
-    const { email, password, name, phone, role, tenantId, officialId, houseId } = req.body;
+    const authCheck = await verifyAdminRequest(req as any, admin);
+    if (!authCheck.ok) {
+      return res.status(authCheck.status).json({ error: authCheck.error });
+    }
+    const { email, password, name, phone, role, tenantId, officialId, houseId } = req.body || {};
 
-    if (!email || !email.includes('@')) {
+    if (!email || typeof email !== 'string' || !email.includes('@')) {
       return res.status(400).json({ error: "Alamat email tidak valid" });
     }
     const cleanEmail = email.trim().toLowerCase();
@@ -211,6 +223,14 @@ async function startServer() {
     const cleanName = (name || '').trim();
     const cleanPhone = (phone || '').trim();
     const assignedRole = role || 'Admin';
+    if (!authCheck.isSuperAdmin) {
+      if (String(assignedRole).toLowerCase().includes('super') || (await isTargetSuperAdmin(admin, cleanEmail))) {
+        return res.status(403).json({ error: "Forbidden: Hanya Super Admin yang dapat mengelola akun Super Admin." });
+      }
+      if (!authCheck.tenantId || authCheck.tenantId === 'all' || tenantId !== authCheck.tenantId) {
+        return res.status(403).json({ error: "Forbidden: Admin RT hanya dapat mengelola akun pada wilayah RT sendiri." });
+      }
+    }
 
     try {
       if (!admin.apps.length) {
@@ -375,13 +395,25 @@ async function startServer() {
 
   // Super Admin: Delete Account from Firebase Auth & Firestore
   app.post("/api/admin/delete-account", async (req, res) => {
-    const { email, officialId, tenantId } = req.body;
+    const authCheck = await verifyAdminRequest(req as any, admin);
+    if (!authCheck.ok) {
+      return res.status(authCheck.status).json({ error: authCheck.error });
+    }
+    const { email, officialId, tenantId } = req.body || {};
 
     if (!email || typeof email !== 'string') {
       return res.status(400).json({ error: "Email wajib disertakan" });
     }
 
     const cleanEmail = email.trim().toLowerCase();
+    if (!authCheck.isSuperAdmin) {
+      if (await isTargetSuperAdmin(admin, cleanEmail)) {
+        return res.status(403).json({ error: "Forbidden: Tidak dapat menghapus akun Super Admin." });
+      }
+      if (!authCheck.tenantId || authCheck.tenantId === 'all' || (tenantId && tenantId !== authCheck.tenantId)) {
+        return res.status(403).json({ error: "Forbidden: Admin RT hanya dapat menghapus akun pada wilayah RT sendiri." });
+      }
+    }
     let authUserDeleted = false;
     let uidDeleted: string | null = null;
     let authErrorDetails: string | null = null;
@@ -468,7 +500,11 @@ async function startServer() {
 
   // Push Notification Endpoint
   app.post("/api/push/send", async (req, res) => {
-    const { tokens, notification, data } = req.body;
+    const authCheck = await verifyAdminRequest(req as any, admin);
+    if (!authCheck.ok) {
+      return res.status(authCheck.status).json({ error: authCheck.error });
+    }
+    const { tokens, notification, data } = req.body || {};
     
     if (!tokens || !tokens.length) {
       return res.status(400).json({ error: "No tokens provided" });
@@ -731,12 +767,8 @@ async function startServer() {
 
             const dateObj = new Date(timeMs);
             
-            // Format standard Date (format e.g. "17 Jun 2026")
-            const formattedDate = dateObj.toLocaleDateString("id-ID", {
-              day: "numeric",
-              month: "short",
-              year: "numeric"
-            }).replace(/\./g, '');
+            // Format standard Date in WITA (matches formattedTime)
+            const formattedDate = formatWitaDate(dateObj);
 
             // Format standard Time (format e.g. "12:05:33 WITA")
             const formattedTime = dateObj.toLocaleTimeString("id-ID", {
@@ -750,22 +782,11 @@ async function startServer() {
             // DateTime ISO
             const dateTimeStr = dateObj.toISOString();
 
-            // Format location text nicely
-            let locationName = feat.properties.place || "Sulawesi Tengah, Indonesia";
             // Replace english "of" coordinates description with Indonesian
-            locationName = locationName
-              .replace(/km\s+([N|S|E|W|NE|NW|SE|SW]+)\s+of\+?/i, (match: string, p1: string) => {
-                const dirMap: Record<string, string> = {
-                  N: "Utara", S: "Selatan", E: "Timur", W: "Barat",
-                  NE: "Timur Laut", NW: "Barat Laut", SE: "Tenggara", SW: "Barat Daya"
-                };
-                return `km ${dirMap[p1.toUpperCase()] || p1} dari `;
-              })
-              .replace(/Indonesia/gi, "Sulawesi Tengah")
+            const locationName = formatUsgsLocation(feat.properties.place)
               .replace(/minahasa/gi, "Semenanjung Minahasa")
               .replace(/gorontalo/gi, "Gorontalo")
-              .replace(/sulawesi/gi, "Sulawesi")
-              .trim();
+              .replace(/sulawesi/gi, "Sulawesi");
 
             const isFelt = feat.properties.felt && feat.properties.felt > 0;
             const mmiVal = feat.properties.mmi || (isFelt ? 2 : null);
@@ -929,15 +950,22 @@ async function startServer() {
 
   // Cloudinary Upload Endpoint
   app.post("/api/upload", upload.single("file"), async (req, res) => {
+    const tempPath = req.file?.path;
     try {
-      const fileToUpload = req.file?.path || req.body?.file;
+      let fileToUpload: string | undefined = tempPath;
+      let resourceType: "image" | "raw" | "auto" = "auto";
       if (!fileToUpload) {
-        return res.status(400).json({ error: "No file uploaded" });
+        const validation = parseSafeUploadDataUrl(req.body?.file);
+        if (!validation.ok) {
+          return res.status(400).json({ error: validation.error });
+        }
+        fileToUpload = req.body.file;
+        resourceType = validation.resourceType;
       }
 
-      const result = await cloudinary.uploader.upload(fileToUpload, {
-        folder: req.body?.folder || "teras-warga",
-        resource_type: "auto",
+      const result = await cloudinary.uploader.upload(fileToUpload!, {
+        folder: sanitizeUploadFolder(req.body?.folder),
+        resource_type: resourceType,
         upload_preset: process.env.CLOUDINARY_UPLOAD_PRESET || undefined,
       });
 
@@ -950,6 +978,10 @@ async function startServer() {
     } catch (error: any) {
       console.error("Cloudinary upload error:", error);
       res.status(500).json({ error: error.message });
+    } finally {
+      if (tempPath) {
+        fs.unlink(tempPath, () => {});
+      }
     }
   });
 
@@ -978,7 +1010,11 @@ async function startServer() {
 
   // WhatsApp Gateway Endpoint (Sidobe)
   app.post("/api/whatsapp/send", async (req, res) => {
-    const { target, message } = req.body;
+    const authCheck = await verifyAdminRequest(req as any, admin);
+    if (!authCheck.ok) {
+      return res.status(authCheck.status).json({ error: authCheck.error });
+    }
+    const { target, message } = req.body || {};
     const apiKey = process.env.WHATSAPP_GATEWAY_TOKEN;
 
     if (!apiKey) {
@@ -1021,6 +1057,10 @@ async function startServer() {
   
   // WhatsApp Groups Endpoint (Sidobe)
   app.get("/api/whatsapp/groups", async (req, res) => {
+    const authCheck = await verifyAdminRequest(req as any, admin);
+    if (!authCheck.ok) {
+      return res.status(authCheck.status).json({ error: authCheck.error });
+    }
     const apiKey = process.env.WHATSAPP_GATEWAY_TOKEN;
 
     if (!apiKey) {
@@ -1445,7 +1485,7 @@ Salam hangat rukun warga,
       Format: Plain text. DILARANG menggunakan karakter asterik (*) atau format bold/italic. Bahasa Indonesia yang baik dan benar.`;
 
       const response = await ai.models.generateContent({
-        model: 'gemini-3.6-flash',
+        model: 'gemini-2.5-flash',
         contents: prompt,
       });
 
@@ -1471,7 +1511,7 @@ Salam hangat rukun warga,
       Berikan ringkasan eksekutif singkat (maksimal 3 poin) mengenai isu utama yang perlu ditangani oleh Ketua RT. DILARANG menggunakan karakter asterik (*) atau format bold/italic.`;
 
       const response = await ai.models.generateContent({
-        model: 'gemini-3.6-flash',
+        model: 'gemini-2.5-flash',
         contents: prompt,
       });
 
@@ -1508,7 +1548,7 @@ Salam hangat rukun warga,
       Format output menggunakan daftar poin (list) agar mudah dibaca. DILARANG menggunakan karakter asterik (*) atau format bold/italic. Gunakan bahasa Indonesia yang formal, solutif, dan menyemangati.`;
 
       const response = await ai.models.generateContent({
-        model: 'gemini-3.6-flash',
+        model: 'gemini-2.5-flash',
         contents: prompt,
       });
 
@@ -1529,10 +1569,10 @@ Salam hangat rukun warga,
       }
       const ai = getAiAdmin();
       const response = await ai.models.generateContent({
-        model: 'gemini-3.6-flash',
-        contents: question,
+        model: 'gemini-2.5-flash',
+        contents: String(question || '').slice(0, 500),
         config: {
-          systemInstruction: systemInstruction,
+          systemInstruction: 'Anda adalah Rit, Asisten Virtual RT 002 / RW 020 Huntap Tondo 2, Kota Palu. Jawab dengan ramah dan singkat dalam Bahasa Indonesia.',
         }
       });
 
@@ -1545,7 +1585,11 @@ Salam hangat rukun warga,
 
   // 5. Generate Broadcast Draft (For WhatsApp Broadcast Manager)
   app.post("/api/gemini/generate-broadcast", async (req, res) => {
-    const { topic, type, tone, dataContext } = req.body;
+    const authCheck = await verifyAdminRequest(req as any, admin);
+    if (!authCheck.ok) {
+      return res.status(authCheck.status).json({ error: authCheck.error });
+    }
+    const { topic, type, tone, dataContext } = req.body || {};
     try {
       const apiKey = process.env.GEMINI_API_KEY;
       if (!apiKey || apiKey.trim() === "" || apiKey.includes("your_api_key")) {
@@ -1572,7 +1616,7 @@ Salam hangat rukun warga,
       }
 
       const response = await ai.models.generateContent({
-        model: 'gemini-3.6-flash',
+        model: 'gemini-2.5-flash',
         contents: prompt,
       });
 

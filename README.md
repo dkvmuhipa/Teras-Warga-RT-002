@@ -35,7 +35,7 @@
 
 ## 🛠️ Teknologi Utama
 
-- **Frontend:** React 19, TypeScript, Vite 6, Tailwind CSS, Framer Motion, Lucide Icons, Recharts.
+- **Frontend:** React 18, TypeScript, Vite 5, Tailwind CSS 4, Motion, Lucide Icons, Recharts.
 - **Backend & Database:** Firebase Authentication, Cloud Firestore (Real-time Sync + Offline Persistence + Multi-Tenant Isolation), Express Server (`server.ts`).
 - **Dokumen & Laporan:** `jsPDF` + `jspdf-autotable` (Surat & Laporan PDF Resmi), `ExcelJS` (Ekspor/Impor Spreadsheet Multi-Sheet), `qrcode`.
 - **AI & Integrasi Eksternal:** Google Gemini API (`@google/genai` untuk asisten warga & analisis), BMKG Terbuka & Open-Meteo API.

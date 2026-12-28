@@ -1,9 +1,17 @@
 import React, { useRef, useState, useEffect } from 'react';
-import QRCode from 'react-qr-code';
+import { QRCodeSVG } from 'qrcode.react';
 import { Checkpoint } from '../../types';
 import { subscribeToCheckpoints } from '../../services/databaseService';
 import { Button } from '../ui/Button';
 import { Printer, X } from 'lucide-react';
+
+const escapeHtml = (value: string) =>
+  String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 
 interface CheckpointQRGeneratorProps {
   onClose: () => void;
@@ -50,7 +58,7 @@ export const CheckpointQRGenerator: React.FC<CheckpointQRGeneratorProps> = ({ on
                         <div class="qr-grid">
                             ${checkpoints.map(cp => `
                                 <div class="qr-card">
-                                    <div class="qr-title">${cp.name}</div>
+                                    <div class="qr-title">${escapeHtml(cp.name)}</div>
                                     <div style="display: flex; justify-content: center;">
                                        ${document.getElementById(`qr-${cp.id}`)?.innerHTML || '<div style="color: red; font-size: 10px;">QR Code tidak ditemukan</div>'}
                                     </div>
@@ -92,7 +100,7 @@ export const CheckpointQRGenerator: React.FC<CheckpointQRGeneratorProps> = ({ on
                 <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-inner mb-4">
                     <div id={`qr-${cp.id}`}>
                         {cp.qrCode ? (
-                            <QRCode 
+                            <QRCodeSVG 
                                 value={cp.qrCode} 
                                 size={200}
                                 level="H"

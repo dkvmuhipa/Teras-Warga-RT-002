@@ -1,77 +1,80 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import admin from 'firebase-admin';
-
-function getFirebaseAdmin(): typeof admin {
-  if (admin.apps.length > 0) {
-    return admin;
-  }
-
-  const serviceAccountVar = process.env.FIREBASE_SERVICE_ACCOUNT;
-  if (serviceAccountVar) {
-    try {
-      let raw = serviceAccountVar.trim();
-      if (!raw.startsWith('{') && !raw.startsWith('[')) {
-        raw = Buffer.from(raw, 'base64').toString('utf8');
-      }
-      const serviceAccount = JSON.parse(raw);
-      admin.initializeApp({
-        credential: admin.credential.cert(serviceAccount),
-        projectId: serviceAccount.project_id || 'teras-warga'
-      });
-      return admin;
-    } catch (e: any) {
-      console.warn('⚠️ [Vercel API] Failed parsing FIREBASE_SERVICE_ACCOUNT:', e.message);
-    }
-  }
-
-  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
-  const privateKeyRaw = process.env.FIREBASE_PRIVATE_KEY;
-  const projectId = process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID || 'teras-warga';
-
-  if (clientEmail && privateKeyRaw) {
-    try {
-      const privateKey = privateKeyRaw.replace(/\\n/g, '\n');
-      admin.initializeApp({
-        credential: admin.credential.cert({
-          projectId,
-          clientEmail,
-          privateKey
-        }),
-        projectId
-      });
-      return admin;
-    } catch (e: any) {
-      console.warn('⚠️ [Vercel API] Failed initializing with individual credentials:', e.message);
-    }
-  }
-
-  try {
-    admin.initializeApp({ projectId });
-  } catch (e: any) {
-    console.warn('⚠️ [Vercel API] Default initializeApp warning:', e.message);
-  }
-
-  return admin;
-}
+import {
+  applyCors,
+  getClientIp,
+  getFirebaseAdmin,
+  isRateLimited,
+  verifyAdminRequest,
+} from '../_lib/firebaseAdmin';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,POST');
-  res.setHeader('Access-Control-Allow-Headers', 'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version');
-
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
-  }
+  if (applyCors(req, res, 'OPTIONS,POST')) return;
 
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
-  const { notification, data } = req.body || {};
+  const ip = getClientIp(req);
+  if (isRateLimited(`push-broadcast:${ip}`, 10, 60_000)) {
+    return res.status(429).json({ error: 'Terlalu banyak permintaan. Coba lagi sebentar.' });
+  }
+
+  const fbAdmin = getFirebaseAdmin();
+  const { notification, data, panicAlertId } = req.body || {};
+
+  let payloadNotification: { title: string; body: string };
+  let payloadData: Record<string, string>;
+
+  if (req.headers.authorization) {
+    const authCheck = await verifyAdminRequest(req, fbAdmin);
+    if (!authCheck.ok) {
+      return res.status(authCheck.status).json({ error: authCheck.error });
+    }
+    payloadNotification = {
+      title: String(notification?.title || '').slice(0, 150),
+      body: String(notification?.body || '').slice(0, 500),
+    };
+    payloadData =
+      data && typeof data === 'object'
+        ? Object.fromEntries(
+            Object.entries(data).map(([k, v]) => [String(k), String(v ?? '').slice(0, 300)])
+          )
+        : {};
+  } else if (typeof panicAlertId === 'string' && /^[a-zA-Z0-9_-]{8,128}$/.test(panicAlertId)) {
+    // Allow unauthenticated residents to fan out a verified, just-created Panic Button alert once.
+    const alertRef = fbAdmin.firestore().collection('panicAlerts').doc(panicAlertId);
+    const alertSnap = await alertRef.get();
+    if (!alertSnap.exists) {
+      return res.status(404).json({ error: 'Data peringatan darurat tidak ditemukan.' });
+    }
+    const alert = alertSnap.data() || {};
+    const createdMs = Date.parse(String(alert.timestamp || ''));
+    if (
+      alert.status !== 'Active' ||
+      alert.pushBroadcasted === true ||
+      !Number.isFinite(createdMs) ||
+      Date.now() - createdMs > 2 * 60_000
+    ) {
+      return res.status(403).json({ error: 'Peringatan darurat tidak valid atau sudah disiarkan.' });
+    }
+    await alertRef.update({ pushBroadcasted: true });
+
+    const residentName = String(alert.residentName || 'Warga').slice(0, 80);
+    const location = String(alert.location || '-').slice(0, 80);
+    payloadNotification = {
+      title: '🚨 DARURAT (PANIC BUTTON)',
+      body: `Warga ${residentName} (Blok ${location}) menekan tombol darurat! Segera cek lokasi!`,
+    };
+    payloadData = {
+      type: 'PanicAlert',
+      houseId: String(alert.houseId || '').slice(0, 80),
+      location,
+    };
+  } else {
+    return res.status(401).json({ error: 'Unauthorized: Token admin atau panicAlertId valid diperlukan.' });
+  }
 
   try {
-    const fbAdmin = getFirebaseAdmin();
     const tokensSnapshot = await fbAdmin.firestore().collection('fcmTokens').get();
     const tokens: string[] = [];
 
@@ -88,16 +91,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const response = await fbAdmin.messaging().sendEachForMulticast({
       tokens,
-      notification: notification || {},
-      data: data || {},
+      notification: payloadNotification,
+      data: payloadData,
     });
 
     return res.status(200).json({ success: true, response });
   } catch (error: any) {
-    console.warn('Push broadcast warning:', error?.message);
-    return res.status(200).json({
+    console.error('Push broadcast error:', error?.message);
+    return res.status(500).json({
       success: false,
-      warning: error.message || 'Gagal menyiarkan push notification di server.'
+      error: 'Gagal menyiarkan push notification di server.',
     });
   }
 }

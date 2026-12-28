@@ -794,10 +794,14 @@ export const PBBManager: React.FC<PBBManagerProps> = ({ houses = [], pdfConfig }
                               </span>
                               <button
                                 type="button"
-                                onClick={(e) => {
+                                onClick={async (e) => {
                                   e.stopPropagation();
-                                  navigator.clipboard.writeText(house.pbbNop || '');
-                                  toast.success(`NOP ${house.block}-${house.number} disalin!`);
+                                  try {
+                                    await navigator.clipboard.writeText(house.pbbNop || '');
+                                    toast.success(`NOP ${house.block}-${house.number} disalin!`);
+                                  } catch {
+                                    toast.error('Gagal menyalin NOP ke clipboard.');
+                                  }
                                 }}
                                 className="p-1 rounded-md text-slate-400 hover:text-indigo-700 hover:bg-indigo-50 transition-colors cursor-pointer"
                                 title="Salin NOP 18 digit"

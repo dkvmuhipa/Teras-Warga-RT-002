@@ -1,56 +1,61 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { GoogleGenAI } from '@google/genai';
+import { applyCors, getClientIp, isRateLimited } from '../_lib/firebaseAdmin';
 
 let aiAdmin: GoogleGenAI | null = null;
 const getAiAdmin = () => {
   if (!aiAdmin) {
-    const apiKey = process.env.GEMINI_API_KEY;
-    aiAdmin = new GoogleGenAI({
-      apiKey: apiKey || "",
-      httpOptions: {
-        headers: {
-          'User-Agent': 'aistudio-build',
-        }
-      }
-    });
+    aiAdmin = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
   }
   return aiAdmin;
 };
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
-  res.setHeader('Access-Control-Allow-Headers', 'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version');
+const safeNum = (val: unknown, fallback: number | null = null): number | null => {
+  const n = Number(val);
+  return Number.isFinite(n) ? n : fallback;
+};
 
-  if (req.method === 'OPTIONS') {
-    res.status(200).end();
-    return;
-  }
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (applyCors(req, res, 'OPTIONS,POST')) return;
 
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method Not Allowed' });
+  }
+
+  const ip = getClientIp(req);
+  if (isRateLimited(`disaster-advisory:${ip}`, 10, 60_000)) {
+    return res.status(429).json({ success: false, fallback: true, error: 'Terlalu banyak permintaan.' });
   }
 
   const { context } = req.body || {};
 
   try {
     const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey || apiKey.trim() === "" || apiKey.includes("your_api_key")) {
+    if (!apiKey || apiKey.trim() === '' || apiKey.includes('your_api_key')) {
       return res.status(200).json({ success: false, fallback: true });
     }
+
+    const eqDist = safeNum(context?.nearestEarthquakeDistanceKm);
+    const eqMag = safeNum(context?.nearestEarthquakeMagnitude);
+    const temp = safeNum(context?.weatherTemp, 31);
+    const aqi = safeNum(context?.weatherAqi, 45);
+    const weatherCond = String(context?.weatherCondition || 'Cerah Berawan').slice(0, 60);
+    const elderly = safeNum(context?.vulnerableCounts?.elderly, 0);
+    const infants = safeNum(context?.vulnerableCounts?.infantsAndToddlers, 0);
+    const pregnant = safeNum(context?.vulnerableCounts?.pregnant, 0);
+    const total = safeNum(context?.vulnerableCounts?.total, 0);
 
     const ai = getAiAdmin();
     const prompt = `Anda adalah sistem cerdas "SADAR RT 002 Huntap Tondo 2, Kota Palu" (Smart Analysis for Disaster, Climate Adaptation & Resilience).
 Lokasi kita: Kawasan Huntap Tondo 2, Palu Timur, Sulawesi Tengah (zona pasca-bencana 2018 dekat perbukitan & koridor Sesar Palu-Koro).
 
 Berikut data sensor & parameter lingkungan terkini:
-- Jarak gempa BMKG terdekat: ${context?.nearestEarthquakeDistanceKm != null ? `${context.nearestEarthquakeDistanceKm.toFixed(1)} km` : 'Tidak ada data'}
-- Magnitudo gempa terdekat: ${context?.nearestEarthquakeMagnitude || '-'}
-- Suhu udara Teluk Palu: ${context?.weatherTemp != null ? `${context.weatherTemp}°C` : '31°C'}
-- Kualitas Udara (AQI US): ${context?.weatherAqi != null ? context.weatherAqi : '45'}
-- Kondisi Cuaca: ${context?.weatherCondition || 'Cerah Berawan'}
-- Demografi Warga Rentan di RT 002: ${context?.vulnerableCounts?.elderly || 0} lansia, ${context?.vulnerableCounts?.infantsAndToddlers || 0} balita/bayi, ${context?.vulnerableCounts?.pregnant || 0} ibu hamil. Total: ${context?.vulnerableCounts?.total || 0} jiwa kelompok prioritas.
+- Jarak gempa BMKG terdekat: ${eqDist != null ? `${eqDist.toFixed(1)} km` : 'Tidak ada data'}
+- Magnitudo gempa terdekat: ${eqMag ?? '-'}
+- Suhu udara Teluk Palu: ${temp}°C
+- Kualitas Udara (AQI US): ${aqi}
+- Kondisi Cuaca: ${weatherCond}
+- Demografi Warga Rentan di RT 002: ${elderly} lansia, ${infants} balita/bayi, ${pregnant} ibu hamil. Total: ${total} jiwa kelompok prioritas.
 
 TUGAS ANDA:
 Analisis risiko bencana dan adaptasi iklim dalam format JSON valid (tanpa markdown blok pembuka, hanya raw JSON).
@@ -70,20 +75,13 @@ Skema JSON:
     const response = await ai.models.generateContent({
       model: 'gemini-2.5-flash',
       contents: prompt,
-      config: {
-        responseMimeType: 'application/json',
-      }
+      config: { responseMimeType: 'application/json' },
     });
 
-    const text = response.text || "{}";
-    const parsed = JSON.parse(text);
-    return res.status(200).json({
-      success: true,
-      data: parsed
-    });
-
+    const parsed = JSON.parse(response.text || '{}');
+    return res.status(200).json({ success: true, data: parsed });
   } catch (error: any) {
-    console.error("Vercel Serverless Disaster Advisory Error:", error);
+    console.error('Vercel Serverless Disaster Advisory Error:', error?.message);
     return res.status(200).json({ success: false, fallback: true });
   }
 }

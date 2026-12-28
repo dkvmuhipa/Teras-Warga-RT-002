@@ -8,6 +8,7 @@ import { House, Bill, PdfConfig } from '../../types';
 import { toast } from 'sonner';
 import { sendWhatsAppViaGateway, broadcastWhatsApp, getWhatsAppGroups, sendWhatsAppMessage } from '../../services/whatsappService';
 import { safeJsonStringify } from '../../services/databaseService';
+import { auth } from '../../firebase';
 
 interface WhatsAppBroadcastManagerProps {
   houses: House[];
@@ -261,12 +262,13 @@ export const WhatsAppBroadcastManager: React.FC<WhatsAppBroadcastManagerProps> =
         };
       }
 
-      // Hit our newly integrated server-side Gemini API route
+      // Hit our server-side Gemini API route with admin token
+      const token = auth?.currentUser ? await auth.currentUser.getIdToken().catch(() => null) : null;
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
       const response = await fetch('/api/gemini/generate-broadcast', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         body: safeJsonStringify(payload),
       });
 

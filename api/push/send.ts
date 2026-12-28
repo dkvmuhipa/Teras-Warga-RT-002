@@ -1,93 +1,43 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import admin from 'firebase-admin';
-
-function getFirebaseAdmin(): typeof admin {
-  if (admin.apps.length > 0) {
-    return admin;
-  }
-
-  const serviceAccountVar = process.env.FIREBASE_SERVICE_ACCOUNT;
-  if (serviceAccountVar) {
-    try {
-      let raw = serviceAccountVar.trim();
-      if (!raw.startsWith('{') && !raw.startsWith('[')) {
-        raw = Buffer.from(raw, 'base64').toString('utf8');
-      }
-      const serviceAccount = JSON.parse(raw);
-      admin.initializeApp({
-        credential: admin.credential.cert(serviceAccount),
-        projectId: serviceAccount.project_id || 'teras-warga'
-      });
-      return admin;
-    } catch (e: any) {
-      console.warn('⚠️ [Vercel API] Failed parsing FIREBASE_SERVICE_ACCOUNT:', e.message);
-    }
-  }
-
-  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
-  const privateKeyRaw = process.env.FIREBASE_PRIVATE_KEY;
-  const projectId = process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID || 'teras-warga';
-
-  if (clientEmail && privateKeyRaw) {
-    try {
-      const privateKey = privateKeyRaw.replace(/\\n/g, '\n');
-      admin.initializeApp({
-        credential: admin.credential.cert({
-          projectId,
-          clientEmail,
-          privateKey
-        }),
-        projectId
-      });
-      return admin;
-    } catch (e: any) {
-      console.warn('⚠️ [Vercel API] Failed initializing with individual credentials:', e.message);
-    }
-  }
-
-  try {
-    admin.initializeApp({ projectId });
-  } catch (e: any) {
-    console.warn('⚠️ [Vercel API] Default initializeApp warning:', e.message);
-  }
-
-  return admin;
-}
+import { applyCors, getFirebaseAdmin, verifyAdminRequest } from '../_lib/firebaseAdmin';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,POST');
-  res.setHeader('Access-Control-Allow-Headers', 'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version');
-
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
-  }
+  if (applyCors(req, res, 'OPTIONS,POST')) return;
 
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
+  const fbAdmin = getFirebaseAdmin();
+  const authCheck = await verifyAdminRequest(req, fbAdmin);
+  if (!authCheck.ok) {
+    return res.status(authCheck.status).json({ error: authCheck.error });
+  }
+
   const { tokens, notification, data } = req.body || {};
 
-  if (!tokens || !Array.isArray(tokens) || !tokens.length) {
-    return res.status(400).json({ error: 'No tokens provided' });
+  if (!tokens || !Array.isArray(tokens) || tokens.length === 0 || tokens.length > 500) {
+    return res.status(400).json({ error: 'Daftar token harus berupa array (1–500 item).' });
+  }
+
+  const validTokens = tokens.filter((t): t is string => typeof t === 'string' && t.length > 10);
+  if (!validTokens.length) {
+    return res.status(400).json({ error: 'Tidak ada token FCM valid.' });
   }
 
   try {
-    const fbAdmin = getFirebaseAdmin();
     const response = await fbAdmin.messaging().sendEachForMulticast({
-      tokens,
-      notification: notification || {},
-      data: data || {},
+      tokens: validTokens,
+      notification: notification && typeof notification === 'object' ? notification : {},
+      data: data && typeof data === 'object' ? data : {},
     });
 
     return res.status(200).json({ success: true, response });
   } catch (error: any) {
-    console.warn('Push notification warning:', error?.message);
-    return res.status(200).json({
+    console.error('Push notification error:', error?.message);
+    return res.status(500).json({
       success: false,
-      warning: error.message || 'Gagal mengirim push notification di server.'
+      error: 'Gagal mengirim push notification di server.',
     });
   }
 }

@@ -1622,7 +1622,7 @@ export const sendPanicAlert = async (houseId: string, residentName: string, loca
         await addNotificationToDb(notification);
         
         // Add to panic alerts collection for real-time tracking
-        await addDoc(collection(db, PANIC_ALERTS_COL), {
+        const alertRef = await addDoc(collection(db, PANIC_ALERTS_COL), {
             houseId,
             residentName,
             location,
@@ -1641,21 +1641,13 @@ export const sendPanicAlert = async (houseId: string, residentName: string, loca
             status: 'Baru'
         });
 
-        // Trigger Push Notifications (Broadcast to all devices server-side)
+        // Trigger Push Notifications (Broadcast to all devices server-side, verified via panicAlertId)
         try {
             fetch('/api/push/broadcast', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    notification: {
-                        title: "🚨 DARURAT (PANIC BUTTON)",
-                        body: `Warga ${residentName} (Blok ${location}) menekan tombol darurat! Segera cek lokasi!`
-                    },
-                    data: {
-                        type: 'PanicAlert',
-                        houseId: String(houseId || ''),
-                        location: String(location || '')
-                    }
+                    panicAlertId: alertRef.id
                 })
             }).catch(err => {
                 // Non-critical error, just log

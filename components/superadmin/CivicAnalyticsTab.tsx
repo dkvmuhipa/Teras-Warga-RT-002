@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { Tenant, FleetAggregates, House } from '../../types';
 import { toast } from 'sonner';
+import { auth } from '../../firebase';
 
 interface CivicAnalyticsTabProps {
   tenants: Tenant[];
@@ -192,9 +193,12 @@ export const CivicAnalyticsTab: React.FC<CivicAnalyticsTabProps> = ({
 
       let reportText = '';
       try {
+        const token = auth?.currentUser ? await auth.currentUser.getIdToken().catch(() => null) : null;
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (token) headers['Authorization'] = `Bearer ${token}`;
         const res = await fetch('/api/gemini/fleet-summary', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify(payload)
         });
         const contentType = res.headers.get('content-type') || '';

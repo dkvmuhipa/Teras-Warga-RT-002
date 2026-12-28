@@ -1,4 +1,12 @@
 import { RondaSchedule } from '../types';
+import { auth } from '../firebase';
+
+const getAuthHeaders = async (): Promise<Record<string, string>> => {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const token = auth?.currentUser ? await auth.currentUser.getIdToken().catch(() => null) : null;
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  return headers;
+};
 
 /**
  * Normalizes an Indonesian or international phone number for WhatsApp URLs.
@@ -89,9 +97,7 @@ export const sendWhatsAppViaGateway = async (target: string, message: string) =>
   try {
     const response = await fetch('/api/whatsapp/send', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: await getAuthHeaders(),
       body: JSON.stringify({ target, message }),
     });
     
@@ -127,9 +133,7 @@ export const getWhatsAppGroups = async () => {
   try {
     const response = await fetch('/api/whatsapp/groups', {
       method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: await getAuthHeaders(),
     });
     
     const contentType = response.headers.get("content-type");

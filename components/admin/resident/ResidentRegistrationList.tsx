@@ -72,21 +72,25 @@ export const ResidentRegistrationList: React.FC<ResidentRegistrationListProps> =
 
   const handleOpenDocInNewTab = (url: string) => {
     if (url.startsWith('data:')) {
-      const win = window.open('');
-      if (win) {
-        win.document.write(`
-          <!DOCTYPE html>
-          <html>
-            <head><title>Pratinjau Dokumen - Teras Warga RT 002</title></head>
-            <body style="margin:0;background:#090d16;display:flex;justify-content:center;align-items:center;min-height:100vh;">
-              <img src="${url}" style="max-width:96vw;max-height:96vh;object-fit:contain;border-radius:12px;box-shadow:0 20px 25px -5px rgba(0,0,0,0.5);" />
-            </body>
-          </html>
-        `);
-        win.document.close();
+      if (!/^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-zA-Z0-9+/=]+$/i.test(url)) {
+        toast.error('Format pratinjau dokumen tidak didukung.');
+        return;
       }
-    } else {
+      const win = window.open('', '_blank');
+      if (win) {
+        win.opener = null;
+        win.document.title = 'Pratinjau Dokumen - Teras Warga RT 002';
+        win.document.body.style.cssText = 'margin:0;background:#090d16;display:flex;justify-content:center;align-items:center;min-height:100vh;';
+        const img = win.document.createElement('img');
+        img.src = url;
+        img.alt = 'Pratinjau Dokumen';
+        img.style.cssText = 'max-width:96vw;max-height:96vh;object-fit:contain;border-radius:12px;box-shadow:0 20px 25px -5px rgba(0,0,0,0.5);';
+        win.document.body.appendChild(img);
+      }
+    } else if (/^https?:\/\//i.test(url)) {
       window.open(url, '_blank', 'noopener,noreferrer');
+    } else {
+      toast.error('Tautan dokumen tidak valid.');
     }
   };
 
