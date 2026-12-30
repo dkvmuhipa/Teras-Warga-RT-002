@@ -179,15 +179,22 @@ export const tryGenerateWithLocalLlm = async (
     }
   }
 
-  // 2. Try Chrome Built-in AI (window.ai / LanguageModel)
+  // 2. Try Chrome Built-in AI (modern LanguageModel.initialPrompts or legacy window.ai.systemPrompt)
   if (await detectChromeBuiltInAi()) {
     try {
       const win = window as any;
-      const factory = win.ai?.languageModel || win.LanguageModel;
-      if (factory?.create) {
-        const session = await factory.create({
-          systemPrompt: systemInstruction || 'Anda adalah asisten AI berbahasa Indonesia untuk warga RT 002 Huntap Tondo 2, Kota Palu.'
+      const sysPrompt =
+        systemInstruction ||
+        'Anda adalah Rit, asisten virtual resmi warga RT 002 / RW 020 Huntap Tondo 2, Kota Palu. Jawab singkat dan sopan dalam Bahasa Indonesia hanya seputar lingkungan RT 002.';
+      let session: any = null;
+      if (win.LanguageModel?.create) {
+        session = await win.LanguageModel.create({
+          initialPrompts: [{ role: 'system', content: sysPrompt }],
         });
+      } else if (win.ai?.languageModel?.create) {
+        session = await win.ai.languageModel.create({ systemPrompt: sysPrompt });
+      }
+      if (session) {
         const responseText = await session.prompt(prompt);
         if (session.destroy) session.destroy();
         if (responseText && String(responseText).trim().length > 0) {
@@ -200,6 +207,81 @@ export const tryGenerateWithLocalLlm = async (
   }
 
   return null;
+};
+
+const RT_DOMAIN_KEYWORDS = [
+  'rt', 'ronda', 'siskamling', 'jaga malam', 'iuran', 'bayar', 'kas', 'saldo',
+  'sampah', 'angkut', 'truk', 'warga', 'blok', 'rumah', 'kavling', 'tamu',
+  'pengurus', 'ketua', 'sekretaris', 'bendahara', 'darurat', 'kontak', 'nomor',
+  'surat', 'syarat', 'pengantar', 'ktp', 'kk', 'domisili', 'pengumuman', 'berita',
+  'agenda', 'kerja bakti', 'demografi', 'statistik', 'populasi', 'pln', 'pdam',
+  'listrik', 'air', 'tukang', 'jasa', 'umkm', 'warung', 'kuliner', 'pbb', 'sppt',
+  'bansos', 'stbm', 'gempa', 'huntap', 'tondo',
+];
+
+const OFF_TOPIC_PATTERNS = [
+  /\b(buatkan|buat|tulis|bikinkan|generate)\s+(kode|code|script|skrip|program)\b/i,
+  /\b(coding|koding|programming|pemrograman|faktorial|algoritma|regex)\b/i,
+  /\b(python|javascript|typescript|java|c\+\+|c#|php|sql|html|css|rust|golang)\b/i,
+  /\b(puisi|cerpen|novel|lirik\s+lagu|pantun|esai|essay)\b/i,
+  /\b(terjemahkan|translate)\b/i,
+  /\b(soal\s+matematika|kerjakan\s+pr|rumus\s+fisika)\b/i,
+];
+
+const GREETING_RE = /^(hai|halo|hi|p|tes|assalamualaikum|selamat\s+(pagi|siang|sore|malam))$/i;
+
+export const RIT_OFF_TOPIC_REPLY =
+  'Maaf warga, saya **Rit**, asisten virtual khusus layanan lingkungan **RT 002 / RW 020 Huntap Tondo 2** 😊\n\n' +
+  'Saya tidak dapat membantu permintaan di luar urusan RT (seperti membuat kode program, puisi, terjemahan, atau tugas sekolah).\n\n' +
+  'Silakan tanyakan seputar:\n' +
+  '- 👮 **Jadwal ronda malam** & siskamling\n' +
+  '- 💰 **Iuran warga & saldo kas RT**\n' +
+  '- 📋 **Syarat surat pengantar RT**\n' +
+  '- 🗑️ **Jadwal angkut sampah & Bank Sampah**\n' +
+  '- 🏠 **Data blok C5–C12, PBB, Bansos, & kontak pengurus**';
+
+export const isOffTopicForRit = (question: string): boolean => {
+  const q = question.toLowerCase().trim();
+  if (!q) return false;
+  const mentionsRt = RT_DOMAIN_KEYWORDS.some((kw) => new RegExp(`\\b${kw}\\b`, 'i').test(q));
+  if (mentionsRt) return false;
+  return OFF_TOPIC_PATTERNS.some((re) => re.test(q));
+};
+
+export const matchLocalRagIntent = (question: string): boolean => {
+  const q = question.toLowerCase().trim();
+  const normalized = q.replace(/[?!.,]+/g, '').trim();
+  if (
+    GREETING_RE.test(normalized) ||
+    normalized.includes('kamu siapa') ||
+    normalized.includes('siapa kamu') ||
+    normalized.includes('bisa apa') ||
+    normalized.includes('kamu bisa')
+  ) {
+    return true;
+  }
+  if (/\b(c5|c7|c8|c9|c10|c11|c12)\b/i.test(q)) return true;
+  return RT_DOMAIN_KEYWORDS.some((kw) =>
+    ['rt', 'kk', 'ktp', 'pln', 'pbb'].includes(kw)
+      ? new RegExp(`\\b${kw}\\b`, 'i').test(q)
+      : q.includes(kw)
+  );
+};
+
+export const isPersonaBrokenResponse = (text: string): boolean => {
+  if (!text || !text.trim()) return true;
+  const t = text.toLowerCase();
+  const leaksIdentity = [
+    'gemma',
+    'google deepmind',
+    'model bahasa besar',
+    'large language model',
+    'trained by google',
+    'dikembangkan oleh google',
+    'sebagai model bahasa',
+    'as an ai',
+  ].some((marker) => t.includes(marker));
+  return leaksIdentity || text.includes('```');
 };
 
 const DAYS_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -249,10 +331,13 @@ export const answerWithLocalRag = (
   const chairmanPhone = officials.find(o => (o.role || '').toLowerCase().includes('ketua'))?.phone || '0859-6119-4621';
 
   // 1. Greeting / Identity
+  const normalizedQ = q.replace(/[?!.,]+/g, '').trim();
   if (
-    /^(hai|halo|hi|p|tes|assalamualaikum|selamat\s+(pagi|siang|sore|malam))$/.test(q) ||
-    q.includes('kamu siapa') ||
-    q.includes('bisa apa')
+    GREETING_RE.test(normalizedQ) ||
+    normalizedQ.includes('kamu siapa') ||
+    normalizedQ.includes('siapa kamu') ||
+    normalizedQ.includes('bisa apa') ||
+    normalizedQ.includes('kamu bisa')
   ) {
     return (
       `Halo warga! Saya **Rit (AI Lokal RT 002)** yang terhubung langsung ke data *real-time* lingkungan kita 😊✨\n\n` +
@@ -404,6 +489,14 @@ export const answerWithLocalRag = (
 
   if (q.includes('tamu') || q.includes('menginap')) {
     return `📑 **Wajib Lapor Tamu 1x24 Jam:**\nSetiap tamu kerabat yang menginap lebih dari 24 jam di lingkungan RT 002 wajib dilaporkan secara online melalui menu **Layanan Surat -> Lapor Tamu** demi ketertiban bersama.`;
+  }
+
+  if (q.includes('pbb') || q.includes('sppt')) {
+    return `🏛️ **Informasi PBB / SPPT RT 002:**\nPendataan NOP 18 digit dan status SPPT PBB warga dikelola pengurus RT melalui panel **Administrasi PBB** (lengkap dengan tombol Salin NOP untuk pengecekan di aplikasi resmi Bapenda Kota Palu / SIPABETA).`;
+  }
+
+  if (q.includes('bansos') || q.includes('stbm') || q.includes('gempa')) {
+    return `🛡️ **Layanan Bantuan, Sanitasi & Mitigasi Bencana RT 002:**\nData distribusi bantuan sosial (Bansos), pemantauan **5 Pilar STBM**, serta info gempa terkini BMKG & jalur evakuasi Huntap Tondo 2 tersedia di menu **Kesehatan** dan **Peta & Bencana**.`;
   }
 
   // Default contextual response with live stats

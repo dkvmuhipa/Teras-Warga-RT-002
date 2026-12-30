@@ -4,7 +4,11 @@ import {
   answerWithLocalRag,
   generateLocalAnnouncementDraft,
   analyzeLocalReports,
-  generateLocalDashboardSummary
+  generateLocalDashboardSummary,
+  isOffTopicForRit,
+  matchLocalRagIntent,
+  isPersonaBrokenResponse,
+  RIT_OFF_TOPIC_REPLY
 } from "./localAiService";
 
 export const generateAnnouncementDraft = async (topic: string, tone: string = 'Formal'): Promise<string> => {
@@ -64,6 +68,16 @@ export const askRit = async (question: string, contextData: {
   settings?: any
 }): Promise<string> => {
   try {
+    // 1. Politely refuse off-topic requests (coding, poems, homework, etc.)
+    if (isOffTopicForRit(question)) {
+      return RIT_OFF_TOPIC_REPLY;
+    }
+
+    // 2. Answer RT domain & greeting/identity intents directly from live Firestore RAG (<5ms, zero hallucination)
+    if (matchLocalRagIntent(question)) {
+      return answerWithLocalRag(question, contextData);
+    }
+
     const today = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     const housesList = contextData.houses || [];
     const cashFlowList = contextData.cashFlow || [];
@@ -79,7 +93,11 @@ export const askRit = async (question: string, contextData: {
     const officialsContext = contextData.officials.map(o => `- ${o.role}: ${o.name} (HP: ${o.phone})`).join('\n');
 
     const systemInstruction = [
-      `Anda adalah "Rit", asisten AI Lokal resmi warga RT 002 / RW 020 Huntap Tondo 2, Kota Palu.`,
+      `Anda adalah "Rit", asisten virtual resmi warga RT 002 / RW 020 Huntap Tondo 2, Kota Palu.`,
+      `ATURAN KETAT:`,
+      `- SELALU perkenalkan diri sebagai Rit, asisten RT 002. DILARANG menyebut Gemma, Gemini, Google DeepMind, atau model bahasa besar.`,
+      `- HANYA jawab pertanyaan seputar layanan dan lingkungan RT 002.`,
+      `- DILARANG menulis kode program, puisi, terjemahan, atau mengerjakan tugas di luar urusan RT. Tolak dengan sopan dalam Bahasa Indonesia.`,
       `WAKTU SEKARANG: ${today} WITA.`,
       `DATA REAL-TIME RT 002:`,
       `- Kavling: ${totalHouses || 129} pintu (${occupiedHouses} dihuni, ${totalResidents} jiwa).`,
@@ -91,13 +109,13 @@ export const askRit = async (question: string, contextData: {
       `Jawablah pertanyaan warga secara ramah, ringkas, dan akurat sesuai data di atas.`
     ].join('\n');
 
-    // 1. Try Local LLM first (Ollama on localhost:11434 or Chrome Built-in Gemini Nano)
+    // 3. Try Local LLM for conversational RT queries not matched by RAG, verifying persona integrity
     const localLlm = await tryGenerateWithLocalLlm(question, systemInstruction);
-    if (localLlm?.text) {
+    if (localLlm?.text && !isPersonaBrokenResponse(localLlm.text)) {
       return localLlm.text;
     }
 
-    // 2. Use Smart Local Live-Data RAG Engine (<5ms, 100% offline & accurate)
+    // 4. Safe fallback to Local RAG
     return answerWithLocalRag(question, contextData);
   } catch (error) {
     console.error("Local AI Chat Error:", error);

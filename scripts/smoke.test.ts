@@ -16,6 +16,12 @@ import {
   naturalSortBlockAndNumber,
 } from '../src/utils/driveAndSortUtils.ts';
 import { getRouteSubscriptionFlags } from '../src/utils/routeSubscriptions.ts';
+import {
+  answerWithLocalRag,
+  isOffTopicForRit,
+  isPersonaBrokenResponse,
+  matchLocalRagIntent,
+} from '../services/localAiService.ts';
 
 test('formatWitaDate keeps UTC late-evening timestamp on the next WITA calendar day', () => {
   // 2026-12-27 16:30 UTC === 2026-12-28 00:30 WITA
@@ -128,4 +134,26 @@ test('safeEqualSecret performs constant-time comparison across equal, mismatched
   assert.equal(safeEqualSecret('1234', '123456'), false);
   assert.equal(safeEqualSecret('', ''), false);
   assert.equal(safeEqualSecret('', '123456'), false);
+});
+
+test('Rit guardrails keep persona on RT 002 and block coding/model-leak replies', () => {
+  assert.equal(matchLocalRagIntent('halo'), true);
+  assert.equal(matchLocalRagIntent('kamu siapa?'), true);
+  assert.equal(matchLocalRagIntent('kamu bisa apa saja?'), true);
+  assert.equal(matchLocalRagIntent('jadwal ronda malam ini'), true);
+
+  const identityReply = answerWithLocalRag('kamu siapa?', { announcements: [], ronda: [], officials: [] });
+  assert.match(identityReply, /\bRit\b/);
+  assert.doesNotMatch(identityReply, /gemma|deepmind/i);
+
+  assert.equal(isOffTopicForRit('jadi buatkan kode disini?'), true);
+  assert.equal(isOffTopicForRit('buatkan script python faktorial'), true);
+  assert.equal(isOffTopicForRit('berapa iuran sampah warga RT 02?'), false);
+
+  assert.equal(
+    isPersonaBrokenResponse('Saya adalah Gemma, model bahasa besar yang dikembangkan oleh Google DeepMind.'),
+    true
+  );
+  assert.equal(isPersonaBrokenResponse('Contoh:\n```python\nprint(1)\n```'), true);
+  assert.equal(isPersonaBrokenResponse('Jadwal ronda malam ini adalah pukul 22.00 WITA di pos.'), false);
 });
