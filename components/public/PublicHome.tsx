@@ -92,9 +92,9 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
 
       {/* Live Active Utility Outage Alert Banner */}
       {activeOutage && (
-        <div className="bg-gradient-to-r from-amber-600 via-orange-600 to-rose-600 text-white rounded-3xl p-4 md:p-5 shadow-lg shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-4 border border-white/20">
+        <div className="bg-amber-600 text-white rounded-3xl p-4 md:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 border border-amber-500/40">
           <div className="flex items-center gap-3.5 w-full sm:w-auto">
-            <div className="p-3 bg-white/20 backdrop-blur-md rounded-2xl shrink-0">
+            <div className="p-3 bg-white/20 rounded-2xl shrink-0">
               <Zap size={22} className="text-amber-200" />
             </div>
             <div className="space-y-0.5">
@@ -128,7 +128,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
       )}
 
       {/* Live Info Marquee Banner */}
-      <div className="bg-white/95 backdrop-blur-md rounded-2xl sm:rounded-3xl p-3 sm:p-4 border border-slate-200/80 shadow-xs text-slate-800 flex flex-col md:flex-row items-center justify-between gap-3">
+      <div className="bg-white rounded-2xl sm:rounded-3xl p-3 sm:p-4 border border-slate-200/80 text-slate-800 flex flex-col md:flex-row items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 shrink-0 px-2">
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-emerald-200 inline-block"></span>
           <span className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-full flex items-center gap-1">
@@ -160,7 +160,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
             {currentTenant.name} &bull; Akses Cepat
           </span>
           <h2 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight">
-            Layanan Warga <span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">Mandiri</span>
+            Layanan Warga Mandiri
           </h2>
         </div>
       </div>
@@ -180,7 +180,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
         {/* RT2LAW Card */}
         <div 
           onClick={() => navigate('/rules')}
-          className="lg:col-span-2 cursor-pointer bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 rounded-3xl p-6 sm:p-8 md:p-10 text-white border border-slate-800 shadow-xs relative overflow-hidden group flex flex-col justify-between min-h-[260px] sm:min-h-[290px] hover:border-indigo-500/40 transition-colors"
+          className="lg:col-span-2 cursor-pointer bg-slate-900 rounded-3xl p-6 sm:p-8 md:p-10 text-white border border-slate-800 relative overflow-hidden group flex flex-col justify-between min-h-[260px] sm:min-h-[290px] hover:border-amber-500/40 transition-colors"
         >
           <div className="relative z-10 space-y-4">
             <div className="flex justify-between items-start gap-4">
@@ -283,7 +283,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
       {/* 7. Compact Peta Wilayah & Mitigasi Gateway (Replaces Heavy Full Map Render on Home) */}
       <div 
         onClick={() => navigate('/peta')}
-        className="w-full cursor-pointer bg-gradient-to-r from-indigo-950 via-slate-900 to-slate-900 text-white p-6 sm:p-8 rounded-3xl border border-slate-800 shadow-xs hover:border-indigo-500/40 transition-colors flex flex-col md:flex-row items-start md:items-center justify-between gap-6 group"
+        className="w-full cursor-pointer bg-slate-900 text-white p-6 sm:p-8 rounded-3xl border border-slate-800 hover:border-amber-500/40 transition-colors flex flex-col md:flex-row items-start md:items-center justify-between gap-6 group"
       >
         <div className="flex items-start sm:items-center gap-4">
           <div className="w-14 h-14 rounded-2xl bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 flex items-center justify-center shrink-0">
@@ -328,7 +328,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
       </div>
 
       {/* 9. Gallery Warga */}
-      <div className="bg-white/90 backdrop-blur-md p-5 sm:p-7 md:p-8 rounded-3xl border border-slate-200/80 shadow-xs">
+      <div className="bg-white p-5 sm:p-7 md:p-8 rounded-3xl border border-slate-200/80">
         <div className="flex items-center justify-between mb-6 px-1">
           <h3 className="text-lg font-bold text-slate-900 tracking-tight">Galeri <span className="text-indigo-600">Warga</span></h3>
           <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">

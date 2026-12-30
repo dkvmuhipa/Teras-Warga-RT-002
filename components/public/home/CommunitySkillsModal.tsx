@@ -55,7 +55,7 @@ export const CommunitySkillsModal: React.FC<CommunitySkillsModalProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[60vh] overflow-y-auto pr-1">
           {skills.length > 0 ? (
             skills.map((item) => (
-              <Card key={item.id} className="p-5 bg-white border border-slate-200/80 shadow-xs hover:border-amber-300 transition-all flex flex-col justify-between">
+              <Card key={item.id} className="p-5 bg-white border border-slate-200/80 hover:border-amber-300 transition-colors flex flex-col justify-between">
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="px-2.5 py-0.5 bg-amber-100 text-amber-800 rounded-lg text-[9px] font-black uppercase tracking-wider">
@@ -77,7 +77,7 @@ export const CommunitySkillsModal: React.FC<CommunitySkillsModalProps> = ({
                       <p className="text-xs font-bold text-slate-800">{item.providerName}</p>
                     </div>
                     {item.rateInfo && (
-                      <span className="text-[11px] font-black text-emerald-600">💰 {item.rateInfo}</span>
+                      <span className="text-[11px] font-black text-emerald-700 font-mono tabular-nums">{item.rateInfo}</span>
                     )}
                   </div>
                 </div>
@@ -88,9 +88,9 @@ export const CommunitySkillsModal: React.FC<CommunitySkillsModalProps> = ({
                       const fallbackPhone = (currentTenant.chairmanPhone || '085961194621').replace(/\D/g, '').replace(/^0/, '62');
                       const waPhone = (item.phone || fallbackPhone).replace(/\D/g, '').replace(/^0/, '62');
                       const msg = `Halo Bpk/Ibu ${item.providerName} (Blok ${item.houseId}), saya tetangga di ${currentTenant.name} ingin menanyakan tentang jasa "${item.title}". Apakah sedang tersedia?`;
-                      window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+                      window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
                     }}
-                    className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-md shadow-emerald-500/20 cursor-pointer"
+                    className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer"
                   >
                     <Phone size={14} /> Hubungi via WhatsApp
                   </button>

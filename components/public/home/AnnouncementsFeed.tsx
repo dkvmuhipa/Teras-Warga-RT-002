@@ -17,7 +17,7 @@ export const AnnouncementsFeed: React.FC<AnnouncementsFeedProps> = ({ announceme
   return (
     <div className="space-y-6">
       {/* Editorial Header & Filter Tabs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white/80 backdrop-blur-md p-4 sm:p-6 rounded-3xl md:rounded-[2.5rem] border border-slate-100/90 shadow-sm">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 sm:p-6 rounded-3xl md:rounded-[2.5rem] border border-slate-200/80">
         <div>
           <p className="text-[10px] font-black text-indigo-600 uppercase tracking-[0.3em] mb-1">Update Terkini</p>
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-900 tracking-tight">
@@ -26,7 +26,7 @@ export const AnnouncementsFeed: React.FC<AnnouncementsFeedProps> = ({ announceme
         </div>
         
         {/* Filter Tabs */}
-        <div className="flex bg-slate-100/80 backdrop-blur-sm p-1.5 rounded-2xl border border-slate-200/80 shrink-0 overflow-x-auto no-scrollbar w-full sm:w-auto">
+        <div className="flex bg-slate-100 p-1.5 rounded-2xl border border-slate-200/80 shrink-0 overflow-x-auto no-scrollbar w-full sm:w-auto">
           {[
             { id: 'All', label: 'Semua' },
             { id: 'Lelayu', label: 'Lelayu / Duka' },
@@ -37,10 +37,10 @@ export const AnnouncementsFeed: React.FC<AnnouncementsFeedProps> = ({ announceme
             <button
               key={tab.id}
               onClick={() => setFilterType(tab.id as any)}
-              className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
+              className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap ${
                 filterType === tab.id 
-                  ? 'bg-white text-indigo-600 shadow-sm font-black' 
-                  : 'text-slate-400 hover:text-slate-600'
+                  ? 'bg-white text-indigo-600 font-black' 
+                  : 'text-slate-500 hover:text-slate-700'
               }`}
             >
               {tab.label}
@@ -60,10 +60,10 @@ export const AnnouncementsFeed: React.FC<AnnouncementsFeedProps> = ({ announceme
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: idx * 0.08 }}
               whileHover={{ y: -3 }}
-              className={`backdrop-blur-md p-4 sm:p-6 md:p-7 rounded-3xl md:rounded-[2.5rem] border shadow-md hover:shadow-xl transition-all duration-300 group relative overflow-hidden ${
+              className={`p-4 sm:p-6 md:p-7 rounded-3xl md:rounded-[2.5rem] border transition-colors duration-300 group relative overflow-hidden ${
                 isLelayu 
-                  ? 'bg-slate-900 text-white border-slate-800 shadow-slate-900/20' 
-                  : 'bg-white/95 border-slate-100/90 shadow-indigo-500/5'
+                  ? 'bg-slate-900 text-white border-slate-800' 
+                  : 'bg-white border-slate-200/80 hover:border-slate-300'
               }`}
             >
               <div className={`absolute top-0 right-0 w-32 h-32 rounded-full -mr-16 -mt-16 group-hover:scale-150 transition-transform duration-700 pointer-events-none ${
@@ -80,7 +80,7 @@ export const AnnouncementsFeed: React.FC<AnnouncementsFeedProps> = ({ announceme
                         ann.type === 'Event' ? 'bg-purple-50 text-purple-600 border-purple-100' : 
                         'bg-indigo-50 text-indigo-600 border-indigo-100'}
                     `}>
-                      {isLelayu ? '🖤 Berita Lelayu' : ann.type}
+                      {isLelayu ? 'Berita Lelayu' : ann.type}
                     </span>
                     <span className="text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 text-slate-400">
                       <Clock size={12} strokeWidth={2.5} className="text-slate-400" /> 
@@ -125,7 +125,7 @@ export const AnnouncementsFeed: React.FC<AnnouncementsFeedProps> = ({ announceme
                     </div>
                   )}
 
-                  <p className={`text-xs md:text-sm leading-relaxed whitespace-pre-line line-clamp-3 group-hover:line-clamp-none transition-all duration-500 font-medium ${
+                  <p className={`text-xs md:text-sm leading-relaxed whitespace-pre-line line-clamp-3 group-hover:line-clamp-none transition-colors font-medium ${
                     isLelayu ? 'text-slate-300' : 'text-slate-500'
                   }`}>
                     {ann.content}
@@ -137,10 +137,10 @@ export const AnnouncementsFeed: React.FC<AnnouncementsFeedProps> = ({ announceme
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        const text = `📢 *WARTA RESMI ${currentTenant.name.toUpperCase()}*\n\n*${ann.title}*\n📅 Tanggal: ${new Date(ann.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}\n\n${ann.content}\n\n_Diterbitkan oleh Pengurus ${currentTenant.name}_\n🌐 Buka Portal Warga: ${window.location.origin}`;
-                        window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
+                        const text = `*WARTA RESMI ${currentTenant.name.toUpperCase()}*\n\n*${ann.title}*\nTanggal: ${new Date(ann.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}\n\n${ann.content}\n\n_Diterbitkan oleh Pengurus ${currentTenant.name}_\nBuka Portal Warga: ${window.location.origin}`;
+                        window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
                       }}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer shadow-xs ${
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-colors cursor-pointer ${
                         isLelayu 
                           ? 'bg-rose-500/20 text-rose-200 hover:bg-rose-500/30 border border-rose-500/30' 
                           : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/80'
@@ -152,7 +152,7 @@ export const AnnouncementsFeed: React.FC<AnnouncementsFeedProps> = ({ announceme
                   </div>
                 </div>
                 <div className="shrink-0 self-end md:self-start">
-                  <div className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-all duration-300 shadow-sm border ${
+                  <div className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-colors border ${
                     isLelayu 
                       ? 'bg-white/10 text-white border-white/10 group-hover:bg-rose-500 group-hover:text-white' 
                       : 'bg-slate-50 text-slate-400 border-slate-100 group-hover:bg-indigo-600 group-hover:text-white'
@@ -166,7 +166,7 @@ export const AnnouncementsFeed: React.FC<AnnouncementsFeedProps> = ({ announceme
         })}
 
         {filteredAnnouncements.length === 0 && (
-          <div className="text-center p-16 bg-white/60 backdrop-blur-sm rounded-[2.5rem] border-2 border-dashed border-slate-200">
+          <div className="text-center p-16 bg-slate-50 rounded-[2.5rem] border-2 border-dashed border-slate-200">
             <Megaphone size={40} className="mx-auto text-slate-300 mb-3" />
             <p className="text-slate-400 font-black uppercase tracking-wider text-xs">Belum ada warta terbaru</p>
           </div>

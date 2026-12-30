@@ -20,7 +20,7 @@ export const WasteCleanlinessWidget: React.FC<WasteCleanlinessWidgetProps> = ({
         <div className="relative z-10 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 px-3 py-1 bg-[#e8faf0] text-[#059669] rounded-full border border-emerald-100/80">
-              <Recycle size={14} className="animate-spin" />
+              <Recycle size={14} />
               <span className="text-[10px] font-extrabold uppercase tracking-wider">
                 Smart Waste {currentTenant.rt ? `RT ${currentTenant.rt}` : 'Lingkungan'}
               </span>
@@ -53,7 +53,7 @@ export const WasteCleanlinessWidget: React.FC<WasteCleanlinessWidgetProps> = ({
 
         <div className="relative z-10 pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-slate-600">
           <span className="text-[10px] font-extrabold text-emerald-600 uppercase tracking-wider flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Armada Aktif Pagi Ini
+            <span className="w-2 h-2 rounded-full bg-emerald-500"></span> Armada Aktif Pagi Ini
           </span>
           <span className="text-[10px] text-slate-400 font-bold">Bank Sampah &amp; TPS3R</span>
         </div>
@@ -82,7 +82,7 @@ export const WasteCleanlinessWidget: React.FC<WasteCleanlinessWidgetProps> = ({
           </div>
 
           {financialSettings?.cleanestBlock ? (
-            <div className="p-3.5 bg-gradient-to-r from-amber-500 to-amber-600 rounded-2xl text-white shadow-xs flex items-center justify-between">
+            <div className="p-3.5 bg-amber-500 rounded-2xl text-white flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center text-white">
                   <Trophy size={22} />

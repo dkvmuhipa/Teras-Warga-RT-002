@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trophy, Award } from 'lucide-react';
+import { Trophy, Award, Info } from 'lucide-react';
 import { Modal } from '../../ui/Modal';
 import { useTenant } from '../../../context/TenantContext';
 
@@ -24,9 +24,9 @@ export const CleanlinessLeaderboardModal: React.FC<CleanlinessLeaderboardModalPr
       maxWidth="max-w-2xl"
     >
       <div className="space-y-6 p-2">
-        <div className="p-4 bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border border-amber-200/80 rounded-2xl flex items-center justify-between">
+        <div className="p-4 bg-amber-50 border border-amber-200/80 rounded-2xl flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="p-3 bg-amber-500 text-white rounded-xl shadow-md">
+            <div className="p-3 bg-amber-500 text-white rounded-xl">
               <Trophy size={24} />
             </div>
             <div>
@@ -45,12 +45,12 @@ export const CleanlinessLeaderboardModal: React.FC<CleanlinessLeaderboardModalPr
           <div className="space-y-3">
             {financialSettings.cleanestRankings.map((item: any, idx: number) => {
               const rankNum = item.rank || idx + 1;
-              const badge = rankNum === 1 ? '🥇 Juara 1 (Emas)' : rankNum === 2 ? '🥈 Juara 2 (Perak)' : rankNum === 3 ? '🥉 Juara 3 (Perunggu)' : `Peringkat ${rankNum}`;
-              const badgeBg = rankNum === 1 ? 'bg-amber-500 text-white shadow-md shadow-amber-500/20' : rankNum === 2 ? 'bg-slate-300 text-slate-800' : rankNum === 3 ? 'bg-amber-700 text-white' : 'bg-slate-200 text-slate-700';
-              const border = rankNum === 1 ? 'border-amber-400/80 bg-amber-50/40 shadow-xs' : rankNum === 2 ? 'border-slate-200 bg-slate-50/60' : rankNum === 3 ? 'border-amber-900/10 bg-amber-900/5' : 'border-slate-200 bg-white';
+              const badge = rankNum === 1 ? 'Juara 1 (Emas)' : rankNum === 2 ? 'Juara 2 (Perak)' : rankNum === 3 ? 'Juara 3 (Perunggu)' : `Peringkat ${rankNum}`;
+              const badgeBg = rankNum === 1 ? 'bg-amber-500 text-white' : rankNum === 2 ? 'bg-slate-300 text-slate-800' : rankNum === 3 ? 'bg-amber-700 text-white' : 'bg-slate-200 text-slate-700';
+              const border = rankNum === 1 ? 'border-amber-400/80 bg-amber-50/60' : rankNum === 2 ? 'border-slate-200 bg-slate-50/80' : rankNum === 3 ? 'border-amber-900/10 bg-amber-900/5' : 'border-slate-200 bg-white';
 
               return (
-                <div key={rankNum} className={`p-4 rounded-2xl border ${border} flex items-center justify-between transition-all hover:scale-[1.01]`}>
+                <div key={rankNum} className={`p-4 rounded-2xl border ${border} flex items-center justify-between transition-colors`}>
                   <div className="flex items-center gap-3">
                     <div className={`w-9 h-9 rounded-xl ${badgeBg} flex items-center justify-center font-black text-sm shrink-0`}>
                       {rankNum}
@@ -74,7 +74,7 @@ export const CleanlinessLeaderboardModal: React.FC<CleanlinessLeaderboardModalPr
             })}
           </div>
         ) : (
-          <div className="p-8 bg-gradient-to-b from-amber-500/10 via-amber-500/5 to-slate-50 border-2 border-dashed border-amber-300 rounded-3xl text-center space-y-3">
+          <div className="p-8 bg-amber-50/60 border-2 border-dashed border-amber-300 rounded-3xl text-center space-y-3">
             <div className="inline-flex p-4 bg-amber-500/20 text-amber-700 rounded-2xl">
               <Award size={36} />
             </div>
@@ -88,8 +88,9 @@ export const CleanlinessLeaderboardModal: React.FC<CleanlinessLeaderboardModalPr
           </div>
         )}
 
-        <div className="p-4 bg-indigo-50/70 rounded-2xl border border-indigo-100 text-xs font-medium text-slate-600 leading-relaxed">
-          💡 <strong className="text-indigo-900">Kriteria Penilaian Kebersihan:</strong> Kebersihan got/drainase (35%), kerapian pekarangan &amp; sampah (35%), keasrian tanaman (30%). Evaluasi dilakukan pengurus setiap akhir bulan.
+        <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 text-xs font-medium text-slate-600 leading-relaxed flex items-start gap-2.5">
+          <Info size={16} className="text-amber-600 shrink-0 mt-0.5" />
+          <p><strong className="text-slate-900">Kriteria Penilaian Kebersihan:</strong> Kebersihan got/drainase (35%), kerapian pekarangan &amp; sampah (35%), keasrian tanaman (30%). Evaluasi dilakukan pengurus setiap akhir bulan.</p>
         </div>
       </div>
     </Modal>
