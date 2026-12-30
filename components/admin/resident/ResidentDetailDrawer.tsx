@@ -157,7 +157,7 @@ export const ResidentDetailDrawer: React.FC<ResidentDetailDrawerProps> = ({
       toast.error('Nomor WhatsApp warga belum terdaftar atau tidak valid.');
       return;
     }
-    window.open(link, '_blank');
+    window.open(link, '_blank', 'noopener,noreferrer');
   };
 
   if (!isOpen || !selectedResident) return null;

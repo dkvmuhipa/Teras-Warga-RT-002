@@ -92,10 +92,11 @@ export const RWAggregationDashboard: React.FC<RWAggregationDashboardProps> = ({
     const message = `📢 *PEMBERITAHUAN KOORDINASI TINGKAT RW ${stats.activeRw}*\nKelurahan ${stats.activeKelurahan}, ${stats.activeKota}\n\nKepada Yth. Seluruh Ketua RT se-RW ${stats.activeRw}:\n\nDaftar Kontak Pengurus Terdaftar:\n${contacts}\n\nMari senantiasa menjaga ketertiban, kebersihan lingkungan, dan pemutakhiran data kependudukan warga melalui portal Teras Warga. Terima kasih.`;
 
     if (navigator.clipboard) {
-      navigator.clipboard.writeText(message);
-      toast.success("Teks Koordinasi Disalin!", {
-        description: "Format pesan koordinasi RW telah disalin ke clipboard dan siap dikirim via WhatsApp."
-      });
+      navigator.clipboard.writeText(message)
+        .then(() => toast.success("Teks Koordinasi Disalin!", {
+          description: "Format pesan koordinasi RW telah disalin ke clipboard dan siap dikirim via WhatsApp."
+        }))
+        .catch(() => toast.error("Gagal menyalin ke clipboard."));
     }
   };
 

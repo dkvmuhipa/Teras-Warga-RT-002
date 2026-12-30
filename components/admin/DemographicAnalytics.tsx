@@ -120,8 +120,9 @@ export const DemographicAnalytics: React.FC<DemographicAnalyticsProps> = ({
 
     text += `\n_Digenerate via Teras Siaga 360 RT 002_`;
 
-    navigator.clipboard.writeText(text);
-    toast.success('Roster prioritas evakuasi disalin ke clipboard!');
+    navigator.clipboard.writeText(text)
+      .then(() => toast.success('Roster prioritas evakuasi disalin ke clipboard!'))
+      .catch(() => toast.error('Gagal menyalin ke clipboard.'));
   };
 
 

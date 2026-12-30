@@ -76,8 +76,9 @@ Terverifikasi resmi pada Database Digital Teras Warga RT 002.`;
       window.open(waLink, '_blank', 'noopener,noreferrer');
     } else {
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text);
-        toast.success("Salinan Data KK Disalin ke Clipboard! (Nomor HP warga belum terdaftar)");
+        navigator.clipboard.writeText(text)
+          .then(() => toast.success("Salinan Data KK Disalin ke Clipboard! (Nomor HP warga belum terdaftar)"))
+          .catch(() => toast.error("Gagal menyalin data KK ke clipboard."));
       } else {
         toast.info("Data KK Siap dibagikan");
       }

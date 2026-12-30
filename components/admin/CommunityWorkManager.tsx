@@ -186,8 +186,9 @@ export const CommunityWorkManager: React.FC<CommunityWorkManagerProps> = ({ hous
     if (!activeWork) return;
     const formattedDate = new Date(activeWork.date).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     const text = `📢 *UNDANGAN GOTONG ROYONG / KERJA BAKTI RT 002*\n\nKepada Yth.\nBapak/Ibu/Sdr. Seluruh Warga RT 002 / RW 020\nDi Tempat\n\nDalam rangka menjaga kebersihan, kesehatan, dan kenyamanan lingkungan kita bersama, Pengurus RT mengundang seluruh warga untuk berpartisipasi dalam agenda Kerja Bakti:\n\n📌 *Agenda:* ${activeWork.title}\n📅 *Hari / Tanggal:* ${formattedDate}\n⏰ *Waktu:* Pkl ${activeWork.startTime} - ${activeWork.endTime} WITA\n📍 *Titik Kumpul:* ${activeWork.assemblyPoint}\n\n🛠️ *Peralatan yang Disarankan:* ${activeWork.toolsNeeded?.join(', ') || 'Cangkul, Sapu Lidi, Sabit, Karung Sampah'}\n☕ *Konsumsi / Snack:* Dikoordinir oleh ${activeWork.snackPIC || 'Ibu-ibu PKK RT 02'}\n\n${activeWork.description ? `📝 *Catatan:* ${activeWork.description}\n\n` : ''}Mari kita luangkan waktu demi lingkungan RT yang bersih, asri, dan terhindar dari penyakit. Kehadiran Bapak/Ibu sangat berarti bagi rukun tetangga kita. 🙏\n\n_Pengurus RT 002 / RW 020 - Kelurahan Tondo_`;
-    navigator.clipboard.writeText(text);
-    toast.success('Format Undangan WhatsApp berhasil disalin ke clipboard!');
+    navigator.clipboard.writeText(text)
+      .then(() => toast.success('Format Undangan WhatsApp berhasil disalin ke clipboard!'))
+      .catch(() => toast.error('Gagal menyalin ke clipboard.'));
   };
 
   const shareToWhatsAppGroup = () => {
@@ -207,8 +208,9 @@ export const CommunityWorkManager: React.FC<CommunityWorkManagerProps> = ({ hous
       return `${idx + 1}. Blok ${houseLabel} - ${a.headOfFamily}: ${mark}`;
     }).join('\n');
     const fullText = header + list + `\n\n_Dicatat melalui Aplikasi Teras Warga RT 002_`;
-    navigator.clipboard.writeText(fullText);
-    toast.success('Rekap Presensi berhasil disalin!');
+    navigator.clipboard.writeText(fullText)
+      .then(() => toast.success('Rekap Presensi berhasil disalin!'))
+      .catch(() => toast.error('Gagal menyalin ke clipboard.'));
   };
 
   return (

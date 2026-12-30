@@ -35,7 +35,6 @@ const AuditLogManager = React.lazy(() => import('./AuditLogManager').then(m => (
 const NotificationCombined = React.lazy(() => import('./NotificationCombined').then(m => ({ default: m.NotificationCombined })));
 const AdminAnalytics = React.lazy(() => import('./AdminAnalytics').then(m => ({ default: m.AdminAnalytics })));
 const IncomingMailManager = React.lazy(() => import('./IncomingMailManager').then(m => ({ default: m.IncomingMailManager })));
-const PanicAlertLogs = React.lazy(() => import('./PanicAlertLogs').then(m => ({ default: m.PanicAlertLogs })));
 const CommunityWorkManager = React.lazy(() => import('./CommunityWorkManager').then(m => ({ default: m.CommunityWorkManager })));
 const ReportManager = React.lazy(() => import('./ReportManager').then(m => ({ default: m.ReportManager })));
 const WaterMeterManager = React.lazy(() => import('./WaterMeterManager').then(m => ({ default: m.WaterMeterManager })));
@@ -58,6 +57,7 @@ import { toast } from 'sonner';
 import { useWeather } from '../../hooks/useWeather';
 import { useTenant } from '../../context/TenantContext';
 import { SupportTicketModal } from './SupportTicketModal';
+import { isAdminTabAllowed } from '../../src/utils/adminAccess';
 
 interface AdminDashboardProps {
   role: Role;
@@ -210,37 +210,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     { id: 'settings', icon: Settings, label: 'Pengaturan', desc: 'Konfigurasi sistem & besaran iuran', color: 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100' },
   ];
 
-  const allowedItems = navItemsList.filter(item => {
-    // Tenant module switch validation
-    if (currentTenant?.modules) {
-      if (item.id === 'water-meter' && currentTenant.modules.waterMeter === false) return false;
-      if (item.id === 'assets' && currentTenant.modules.assetRental === false) return false;
-      if (item.id === 'services' && currentTenant.modules.letters === false) return false;
-      if (item.id === 'panic-logs' && currentTenant.modules.panicButton === false) return false;
-      if (item.id === 'stbm' && currentTenant.modules.stbmSanitation === false) return false;
-    }
-
-    const roleStr = String(role || '').toLowerCase();
-    const isTreasurer = role === Role.TREASURER || roleStr.includes('bendahara');
-    const isSecretary = role === Role.SECRETARY || roleStr.includes('sekretaris');
-    
-    if (isTreasurer) {
-      const allowed = ['overview', 'analytics', 'finance', 'pbb', 'water-meter', 'reports-lpj', 'bansos', 'settings', 'notifications'];
-      return allowed.includes(item.id);
-    }
-    
-    if (isSecretary) {
-      const allowed = [
-        'overview', 'analytics', 'residents', 'pbb', 'mutations', 'rentals', 'bansos',
-        'health', 'stbm', 'officials', 'services', 'meeting-minutes', 'reports-lpj', 'reports-warga', 'documents', 'activities', 
-        'assets', 'content', 'water-meter', 'audit', 'notifications', 'settings'
-      ];
-      return allowed.includes(item.id);
-    }
-    
-    // Ketua RT, Admin, Super Admin & staf pengurus lainnya mendapatkan akses penuh
-    return true;
-  });
+  const allowedItems = navItemsList.filter(item =>
+    isAdminTabAllowed(item.id, role, currentTenant?.modules)
+  );
 
   const bottomNavItems = [
     { id: 'overview', icon: LayoutGrid, label: 'Beranda' },
@@ -276,6 +248,27 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   const renderContent = () => {
+    if (!isAdminTabAllowed(activeTab, role, currentTenant?.modules)) {
+      return (
+        <div className="bg-white rounded-3xl p-8 border border-slate-200 text-center max-w-lg mx-auto space-y-4 my-8 shadow-sm">
+          <div className="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+            <ShieldAlert size={28} />
+          </div>
+          <h3 className="text-lg font-semibold text-slate-900">Akses Terbatas</h3>
+          <p className="text-xs text-slate-500 leading-relaxed">
+            Peran Anda atau konfigurasi modul wilayah saat ini tidak memiliki izin untuk membuka halaman ini.
+          </p>
+          <button
+            type="button"
+            onClick={() => setActiveTab('overview')}
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
+          >
+            <span>Kembali ke Dashboard</span>
+          </button>
+        </div>
+      );
+    }
+
     switch (activeTab) {
       case 'overview':
         return (
@@ -563,7 +556,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       case 'assets':
         return <AssetManager inventory={inventory} inventoryLogs={inventoryLogs} />;
       case 'audit':
-        return <AuditLogManager logs={auditLogs} />;
+        return <AuditLogManager />;
       case 'content':
         return (
           <ContentManager 
@@ -631,6 +624,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             notifications={notifications}
             settings={settings}
             onUpdateSettings={onUpdateSettings}
+            role={role}
           />
         );
       case 'analytics':

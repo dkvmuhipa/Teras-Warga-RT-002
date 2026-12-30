@@ -11,11 +11,7 @@ interface AuditLog {
   details: string;
 }
 
-interface AuditLogManagerProps {
-  logs: AuditLog[]; // Fallback or unused
-}
-
-export const AuditLogManager: React.FC<AuditLogManagerProps> = () => {
+export const AuditLogManager: React.FC = () => {
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [lastDoc, setLastDoc] = useState<any>(null);
   const [hasMore, setHasMore] = useState(false);
@@ -94,7 +90,7 @@ export const AuditLogManager: React.FC<AuditLogManagerProps> = () => {
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors" size={18} />
             <input 
               type="text" 
-              placeholder="Cari aktivitas atau admin..." 
+              placeholder={`Cari di ${logs.length} log yang dimuat...`} 
               className="w-full pl-12 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm font-medium focus:ring-2 focus:ring-indigo-500/20 outline-none transition-colors shadow-sm"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}

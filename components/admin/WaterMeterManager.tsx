@@ -353,8 +353,9 @@ export const WaterMeterManager: React.FC<WaterMeterManagerProps> = ({ houses = [
 
     message += `Mohon arahan dan penjadwalan survei lapangan dari tim teknis PDAM Kota Palu. Terima kasih.\n\nPengurus RT 002 Huntap Tondo 2`;
 
-    navigator.clipboard.writeText(message);
-    toast.success('Draf pengajuan WhatsApp ke PDAM Kota Palu berhasil disalin!');
+    navigator.clipboard.writeText(message)
+      .then(() => toast.success('Draf pengajuan WhatsApp ke PDAM Kota Palu berhasil disalin!'))
+      .catch(() => toast.error('Gagal menyalin ke clipboard.'));
   };
 
   // Initialize batch inputs when switching to batch tab or changing batch block

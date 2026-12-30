@@ -185,8 +185,9 @@ export const ResidentIuranManager: React.FC<ResidentIuranManagerProps> = ({
     const footer = `\n\nTotal Tunggakan: Rp ${arrearsData.reduce((acc, curr) => acc + curr.totalAmount, 0).toLocaleString()}\n\nMohon Bapak/Ibu segera menyelesaikan kewajiban iuran demi kelancaran operasional lingkungan kita. Terima kasih.`;
     
     const fullText = header + list + footer;
-    navigator.clipboard.writeText(fullText);
-    toast.success('Daftar Penagihan Kolektif berhasil disalin!');
+    navigator.clipboard.writeText(fullText)
+      .then(() => toast.success('Daftar Penagihan Kolektif berhasil disalin!'))
+      .catch(() => toast.error('Gagal menyalin ke clipboard.'));
   };
 
   return (
@@ -396,8 +397,9 @@ export const ResidentIuranManager: React.FC<ResidentIuranManagerProps> = ({
                         return `${i+1}. Blok ${h.block}-${h.number} (${h.headOfFamily})${arrearsText}`;
                       }).join('\n') +
                       `\n\nMohon segera melakukan pembayaran guna membiayai operasional RT. Terima kasih.`;
-                    navigator.clipboard.writeText(text);
-                    toast.success(`Daftar warga belum bayar berhasil disalin!`);
+                    navigator.clipboard.writeText(text)
+                      .then(() => toast.success(`Daftar warga belum bayar berhasil disalin!`))
+                      .catch(() => toast.error('Gagal menyalin ke clipboard.'));
                   }}
                   className="flex items-center gap-2 px-5 py-2.5 bg-amber-50 text-amber-600 border border-amber-100 rounded-2xl font-semibold text-[10px] uppercase tracking-widest hover:bg-amber-100 transition-colors font-sans"
                 >
@@ -691,8 +693,9 @@ export const ResidentIuranManager: React.FC<ResidentIuranManagerProps> = ({
                             `🏠 ${house.block}-${house.number} (${house.headOfFamily}): ${arrears.length} Bulan (Rp ${totalAmount.toLocaleString()})`
                           ).join('\n');
                           const footer = `\n\nTotal: Rp ${blockTotal.toLocaleString()}`;
-                          navigator.clipboard.writeText(header + list + footer);
-                          toast.success(`Daftar tunggakan Blok ${block} berhasil disalin!`);
+                          navigator.clipboard.writeText(header + list + footer)
+                            .then(() => toast.success(`Daftar tunggakan Blok ${block} berhasil disalin!`))
+                            .catch(() => toast.error('Gagal menyalin ke clipboard.'));
                         }}
                         className="p-3 bg-white border border-slate-200 text-slate-500 rounded-xl hover:bg-slate-50 transition-colors shadow-sm group"
                         title="Salin Rincian Blok"

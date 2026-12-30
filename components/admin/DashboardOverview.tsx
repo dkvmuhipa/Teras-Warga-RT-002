@@ -486,8 +486,9 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
             </h4>
             <button
               onClick={() => {
-                navigator.clipboard.writeText(aiSummary);
-                toast.success('Ringkasan AI berhasil disalin ke clipboard!');
+                navigator.clipboard.writeText(aiSummary)
+                  .then(() => toast.success('Ringkasan AI berhasil disalin ke clipboard!'))
+                  .catch(() => toast.error('Gagal menyalin ke clipboard.'));
               }}
               className="text-xs font-bold text-indigo-700 bg-indigo-50/80 hover:bg-indigo-100 border border-indigo-100 px-3 py-1.5 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer"
             >

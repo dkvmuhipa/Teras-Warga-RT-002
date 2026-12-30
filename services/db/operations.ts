@@ -747,6 +747,25 @@ export const subscribeToActivePanicAlerts = (callback: (data: any[]) => void) =>
 };
 
 
+export const subscribeToAllPanicAlerts = (callback: (data: any[]) => void) => {
+    if (!db) return () => {};
+    try {
+        const q = query(collection(db, PANIC_ALERTS_COL), orderBy("timestamp", "desc"), limit(100));
+        const unsubscribe = onSnapshot(q, (snapshot) => {
+            const data = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }));
+            callback(filterByActiveTenant(data));
+        }, (error) => {
+            handleFirestoreError(error, OperationType.LIST, PANIC_ALERTS_COL);
+        });
+        return () => {
+            try { unsubscribe(); } catch (e) { /* ignore teardown assertion */ }
+        };
+    } catch (e) {
+        return () => {};
+    }
+};
+
+
 export const subscribeToFleetPanicAlerts = (callback: (data: any[]) => void) => {
     if (!db) return () => {};
     try {

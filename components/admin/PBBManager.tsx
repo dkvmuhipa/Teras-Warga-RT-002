@@ -121,6 +121,7 @@ export const PBBManager: React.FC<PBBManagerProps> = ({ houses = [], pdfConfig }
     const unpaid = total - paid;
     const spptAtRt = houses.filter(h => h.pbbSpptAtRt === 'Ada di RT').length;
     const taken = houses.filter(h => h.pbbStatus === 'Sudah Diambil').length;
+    const spptNotRecorded = houses.filter(h => h.pbbSpptAtRt !== 'Ada di RT' && h.pbbStatus !== 'Sudah Diambil').length;
     const withNop = houses.filter(h => !!h.pbbNop && h.pbbNop.trim().length > 0).length;
     const totalAmount = houses.reduce((acc, h) => acc + (h.pbbAmount || 0), 0);
     const paidAmount = houses.filter(h => h.pbbPaymentStatus === 'Lunas').reduce((acc, h) => acc + (h.pbbAmount || 0), 0);
@@ -131,7 +132,7 @@ export const PBBManager: React.FC<PBBManagerProps> = ({ houses = [], pdfConfig }
     const pctTaken = total > 0 ? Math.round((taken / total) * 100) : 0;
 
     return {
-      total, proofAtRt, paid, unpaid, spptAtRt, taken, withNop,
+      total, proofAtRt, paid, unpaid, spptAtRt, spptNotRecorded, taken, withNop,
       totalAmount, paidAmount, pctPaid, pctProof, pctSppt, pctTaken
     };
   }, [houses]);
@@ -394,14 +395,14 @@ export const PBBManager: React.FC<PBBManagerProps> = ({ houses = [], pdfConfig }
       <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-xs relative overflow-hidden">
         
         
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 relative z-10">
-          <div>
-            <div className="flex items-center gap-2.5 mb-1.5">
-              <div className="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-md shadow-2xs">
+        <div className="flex flex-col gap-4 relative z-10">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-md shadow-2xs shrink-0">
                 <Landmark size={20} className="stroke-[2.2]" />
               </div>
               <div>
-                <h1 className="text-xl font-semibold text-slate-900 tracking-tight flex items-center gap-2">
+                <h1 className="text-xl font-semibold text-slate-900 tracking-tight flex flex-wrap items-center gap-2">
                   Pendataan SPPT Pajak Bumi & Bangunan (PBB)
                   <span className="text-[10px] uppercase font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200/60">
                     Tahun {selectedYear}
@@ -412,12 +413,9 @@ export const PBBManager: React.FC<PBBManagerProps> = ({ houses = [], pdfConfig }
                 </p>
               </div>
             </div>
-          </div>
 
-          {/* Action Toolbar */}
-          <div className="flex flex-wrap items-center gap-2">
             {/* Year Selector */}
-            <div className="flex items-center gap-1.5 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700">
+            <div className="flex items-center gap-1.5 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 self-start sm:self-auto shrink-0">
               <Calendar size={13} className="text-slate-400" />
               <span>Tahun Pajak:</span>
               <select
@@ -430,6 +428,10 @@ export const PBBManager: React.FC<PBBManagerProps> = ({ houses = [], pdfConfig }
                 ))}
               </select>
             </div>
+          </div>
+
+          {/* Action Toolbar */}
+          <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
 
             {/* Batch Action Button */}
             <button
@@ -546,7 +548,7 @@ export const PBBManager: React.FC<PBBManagerProps> = ({ houses = [], pdfConfig }
             {stats.spptAtRt} <span className="text-xs font-normal text-slate-400">unit</span>
           </div>
           <p className="text-[11px] text-slate-500 font-normal mt-1">
-            {stats.total - stats.spptAtRt} unit belum masuk RT
+            {stats.spptNotRecorded} belum masuk & belum diambil
           </p>
         </div>
 

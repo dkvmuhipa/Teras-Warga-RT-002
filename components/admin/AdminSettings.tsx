@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { User, Lock, Eye, EyeOff, Database, Download, Upload, AlertTriangle, Trash, Wallet, ShieldCheck, CheckCircle2, MessageSquare, Radio, RefreshCw, Key, ShieldAlert, Droplets, Trash2 } from 'lucide-react';
 import { updatePassword } from 'firebase/auth';
 import { auth } from '../../services/firebaseConfig';
-import { House, Announcement, CashFlow, Official, Report, LetterRequest, RondaSchedule, InventoryItem, UMKM, RondaCheckLog, AppNotification } from '../../types';
+import { Role, House, Announcement, CashFlow, Official, Report, LetterRequest, RondaSchedule, InventoryItem, UMKM, RondaCheckLog, AppNotification } from '../../types';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { seedDatabase, deepSanitize, safeJsonStringify, handleFirestoreError, OperationType } from '../../services/databaseService';
@@ -24,13 +24,15 @@ interface AdminSettingsProps {
   notifications: AppNotification[];
   settings: any;
   onUpdateSettings: (settings: any) => void;
+  role?: Role;
 }
 
 export const AdminSettings: React.FC<AdminSettingsProps> = ({ 
   houses, announcements, cashFlow, officials, 
   reports, letters, ronda, inventory, umkm, rondaLogs, notifications,
-  settings, onUpdateSettings
+  settings, onUpdateSettings, role
 }) => {
+  const canResetDatabase = role === Role.ADMIN || role === Role.SUPER_ADMIN;
   const confirm = useConfirm();
   const prompt = usePrompt();
   const [activeTab, setActiveTab] = useState<'profile' | 'fees' | 'cleanliness' | 'gateway' | 'system'>('profile');
@@ -186,7 +188,7 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
         const jsonText = event.target?.result as string;
         const parsed = JSON.parse(jsonText);
         if (parsed) {
-          toast.success('File cadangan JSON berhasil dibaca & diverifikasi!');
+          toast.info('Format file JSON valid — pemulihan otomatis belum diaktifkan demi keamanan data. Gunakan ekspor JSON untuk arsip cadangan.');
         }
       } catch (err) {
         toast.error('Format file JSON tidak valid.');
@@ -196,6 +198,10 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
   };
 
   const handleResetSystem = async () => {
+    if (!canResetDatabase) {
+      toast.error('Hanya Admin atau Super Admin yang dapat mereset database.');
+      return;
+    }
     const isConfirmed = await confirm({
       title: 'Reset Database',
       message: 'PERINGATAN: Semua data akan dihapus secara permanen dan diganti dengan data dummy awal. Apakah Anda yakin ingin melanjutkan tindakan berisiko ini?',
@@ -761,8 +767,8 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
 
                 <div className="p-5 bg-emerald-50/50 rounded-2xl border border-emerald-100 flex items-center justify-between">
                   <div>
-                    <h4 className="font-extrabold text-sm text-slate-800">Pulihkan Data (JSON Import)</h4>
-                    <p className="text-xs text-slate-500 font-semibold mt-0.5">Unggah dan pulihkan arsip cadangan data JSON.</p>
+                    <h4 className="font-extrabold text-sm text-slate-800">Validasi Arsip Cadangan (JSON)</h4>
+                    <p className="text-xs text-slate-500 font-semibold mt-0.5">Periksa kevalidan format file JSON. Pemulihan otomatis belum diaktifkan demi keamanan data.</p>
                   </div>
                   <label className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl px-3 py-2 cursor-pointer transition-colors flex items-center gap-1">
                     <Upload size={14} /> Impor JSON
@@ -770,6 +776,7 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
                   </label>
                 </div>
 
+                {canResetDatabase && (
                 <div className="p-5 bg-rose-50/60 rounded-2xl border border-rose-100">
                   <div className="flex items-start gap-3 mb-4">
                     <div className="p-2.5 bg-rose-100 text-rose-600 rounded-xl"><AlertTriangle size={20}/></div>
@@ -782,6 +789,7 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
                     <Trash size={16} className="mr-1.5" /> Reset Database Ke Awal
                   </Button>
                 </div>
+                )}
               </div>
             </Card>
           </div>

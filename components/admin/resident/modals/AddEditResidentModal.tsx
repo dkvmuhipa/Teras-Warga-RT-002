@@ -168,7 +168,7 @@ export const AddEditResidentModal: React.FC<AddEditResidentModalProps> = ({
   };
 
   const validateTab = (tab: 'basic' | 'demographics' | 'family') => {
-    const isAdmin = role === Role.ADMIN;
+    const isAdmin = role === Role.ADMIN || role === Role.SUPER_ADMIN;
 
     if (formData.status === 'Empty') {
       if (!formData.block || !formData.number) {
@@ -426,7 +426,7 @@ export const AddEditResidentModal: React.FC<AddEditResidentModalProps> = ({
                          </div>
                       </div>
 
-                      {role === Role.ADMIN && (
+                      {(role === Role.ADMIN || role === Role.SUPER_ADMIN) && (
                         <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-50 border border-slate-200/60 rounded-xl">
                           <span className="text-[9px] font-bold text-slate-450 pl-1.5 pr-1 uppercase tracking-wider">OPSI:</span>
                           <button

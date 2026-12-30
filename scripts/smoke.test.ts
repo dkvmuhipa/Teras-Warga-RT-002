@@ -23,6 +23,8 @@ import {
   matchLocalRagIntent,
 } from '../services/localAiService.ts';
 import { API_ROUTES, resolveApiRoutePath } from '../api/index.ts';
+import { escapeRegExp, isAdminTabAllowed } from '../src/utils/adminAccess.ts';
+import { Role } from '../types.ts';
 
 test('formatWitaDate keeps UTC late-evening timestamp on the next WITA calendar day', () => {
   // 2026-12-27 16:30 UTC === 2026-12-28 00:30 WITA
@@ -193,4 +195,24 @@ test('api/index resolves Vercel rewritten and direct Express API paths across al
   ]) {
     assert.equal(typeof API_ROUTES[route], 'function', `Missing handler for ${route}`);
   }
+});
+
+test('adminAccess enforces RBAC on direct URL tabs, module flags, and escapes regex search terms', () => {
+  assert.equal(isAdminTabAllowed('finance', Role.TREASURER), true);
+  assert.equal(isAdminTabAllowed('waste-bank', Role.TREASURER), true);
+  assert.equal(isAdminTabAllowed('laporan-kegiatan', Role.TREASURER), true);
+  assert.equal(isAdminTabAllowed('lpj-tahunan', Role.TREASURER), true);
+  assert.equal(isAdminTabAllowed('residents', Role.TREASURER), false);
+  assert.equal(isAdminTabAllowed('services', Role.TREASURER), false);
+  assert.equal(isAdminTabAllowed('residents', Role.SECRETARY), true);
+  assert.equal(isAdminTabAllowed('incoming_mails', Role.SECRETARY), true);
+  assert.equal(isAdminTabAllowed('laporan-kegiatan', Role.SECRETARY), true);
+  assert.equal(isAdminTabAllowed('lpj-tahunan', Role.SECRETARY), true);
+  assert.equal(isAdminTabAllowed('finance', Role.SECRETARY), false);
+  assert.equal(isAdminTabAllowed('residents', Role.SUPER_ADMIN), true);
+  assert.equal(isAdminTabAllowed('water-meter', Role.ADMIN, { waterMeter: false }), false);
+  assert.equal(isAdminTabAllowed('official-letters', Role.ADMIN, { letters: false }), false);
+
+  const re = new RegExp(`(${escapeRegExp('Kas (RT) [2026]')})`, 'gi');
+  assert.equal(re.test('Laporan Kas (RT) [2026]'), true);
 });

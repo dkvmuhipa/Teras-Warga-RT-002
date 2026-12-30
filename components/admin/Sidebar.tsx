@@ -10,6 +10,7 @@ import { Logo } from '../../constants';
 import { Role } from '../../types';
 import { TenantSwitcher } from '../TenantSwitcher';
 import { useTenant } from '../../context/TenantContext';
+import { escapeRegExp, isAdminTabAllowed } from '../../src/utils/adminAccess';
 import { motion, AnimatePresence } from 'motion/react';
 
 interface SidebarProps {
@@ -74,7 +75,9 @@ export const AdminSidebar: React.FC<SidebarProps> = ({
       const next = prev.includes(title) ? prev.filter(t => t !== title) : [...prev, title];
       try {
         localStorage.setItem('rt02_admin_expanded_groups_v3', JSON.stringify(next));
-      } catch (e) {}
+      } catch (e) {
+        // Ignore storage quota / privacy mode errors for UI preference persistence.
+      }
       return next;
     });
   };
@@ -84,7 +87,9 @@ export const AdminSidebar: React.FC<SidebarProps> = ({
       const next = !prev;
       try {
         localStorage.setItem('rt02_admin_sidebar_collapsed', JSON.stringify(next));
-      } catch (e) {}
+      } catch (e) {
+        // Ignore storage quota / privacy mode errors for UI preference persistence.
+      }
       return next;
     });
   };
@@ -171,36 +176,7 @@ export const AdminSidebar: React.FC<SidebarProps> = ({
   // Filter navGroups based on tenant modules, role, and search term
   const filteredNavGroups = navGroups.map(group => {
     const matchedItems = group.items.filter(item => {
-      // Tenant module switch validation
-      if (currentTenant?.modules) {
-        if (item.id === 'water-meter' && currentTenant.modules.waterMeter === false) return false;
-        if (item.id === 'assets' && currentTenant.modules.assetRental === false) return false;
-        if (item.id === 'services' && currentTenant.modules.letters === false) return false;
-        if (item.id === 'panic-logs' && currentTenant.modules.panicButton === false) return false;
-        if (item.id === 'stbm' && currentTenant.modules.stbmSanitation === false) return false;
-      }
-
-      // Role validation
-      let isAllowed = false;
-      const roleStr = String(role || '').toLowerCase();
-      const isTreasurer = role === Role.TREASURER || roleStr.includes('bendahara');
-      const isSecretary = role === Role.SECRETARY || roleStr.includes('sekretaris');
-
-      if (isTreasurer) {
-        isAllowed = ['overview', 'analytics', 'finance', 'pbb', 'water-meter', 'reports-lpj', 'bansos', 'settings', 'notifications'].includes(item.id);
-      } else if (isSecretary) {
-        isAllowed = [
-          'overview', 'analytics', 'residents', 'pbb', 'mutations', 'rentals', 'bansos',
-          'health', 'stbm', 'officials', 'services', 'meeting-minutes', 'reports-lpj', 'reports-warga', 'documents', 'activities', 
-          'assets', 'content', 'water-meter', 'audit', 'notifications', 'settings'
-        ].includes(item.id);
-      } else {
-        // Ketua RT, Admin, Super Admin, dan role pengurus lainnya mendapatkan akses penuh
-        isAllowed = true;
-      }
-
-      // Search validation
-      if (!isAllowed) return false;
+      if (!isAdminTabAllowed(item.id, role, currentTenant?.modules)) return false;
       if (!searchTerm) return true;
       return item.label.toLowerCase().includes(searchTerm.toLowerCase()) || 
              item.id.toLowerCase().includes(searchTerm.toLowerCase());
@@ -231,7 +207,7 @@ export const AdminSidebar: React.FC<SidebarProps> = ({
   // Highlight matches in searched text
   const renderHighlightedLabel = (text: string) => {
     if (!searchTerm) return <span>{text}</span>;
-    const parts = text.split(new RegExp(`(${searchTerm})`, 'gi'));
+    const parts = text.split(new RegExp(`(${escapeRegExp(searchTerm)})`, 'gi'));
     return (
       <span>
         {parts.map((part, i) => 

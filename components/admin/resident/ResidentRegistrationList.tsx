@@ -63,11 +63,12 @@ export const ResidentRegistrationList: React.FC<ResidentRegistrationListProps> =
 
   const handleCopy = (text: string, label: string) => {
     if (!text || text === '-') return;
-    navigator.clipboard.writeText(text);
-    toast.success(`${label} Berhasil Disalin!`, {
-      description: text,
-      duration: 2500
-    });
+    navigator.clipboard.writeText(text)
+      .then(() => toast.success(`${label} Berhasil Disalin!`, {
+        description: text,
+        duration: 2500
+      }))
+      .catch(() => toast.error(`Gagal menyalin ${label}.`));
   };
 
   const handleOpenDocInNewTab = (url: string) => {

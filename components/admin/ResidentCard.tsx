@@ -50,8 +50,9 @@ export const ResidentCard: React.FC<ResidentCardProps> = ({
   const handleCopyPhone = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (hasValidPhone) {
-      navigator.clipboard.writeText(rawPhone);
-      toast.success('Nomor telepon disalin!');
+      navigator.clipboard.writeText(rawPhone)
+        .then(() => toast.success('Nomor telepon disalin!'))
+        .catch(() => toast.error('Gagal menyalin nomor telepon.'));
     }
   };
 

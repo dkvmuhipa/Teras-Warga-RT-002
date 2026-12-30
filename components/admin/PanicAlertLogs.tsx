@@ -5,7 +5,7 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { toast } from 'sonner';
 import { 
-  subscribeToActivePanicAlerts, 
+  subscribeToAllPanicAlerts, 
   updatePanicAlertStatus,
   deletePanicAlertFromDb
 } from '../../services/databaseService';
@@ -23,7 +23,7 @@ export const PanicAlertLogs: React.FC<PanicAlertLogsProps> = ({ houses }) => {
   const [statusFilter, setStatusFilter] = useState<string>('All');
 
   useEffect(() => {
-    const unsub = subscribeToActivePanicAlerts((data) => {
+    const unsub = subscribeToAllPanicAlerts((data) => {
       setAlerts(data as PanicAlert[]);
     });
     return () => unsub();

@@ -299,8 +299,9 @@ export const WhatsAppBroadcastManager: React.FC<WhatsAppBroadcastManagerProps> =
     if (!draft.trim()) {
       return toast.error('Belum ada teks draf untuk disalin.');
     }
-    navigator.clipboard.writeText(draft);
-    toast.success('Draf pesan berhasil disalin ke clipboard!');
+    navigator.clipboard.writeText(draft)
+      .then(() => toast.success('Draf pesan berhasil disalin ke clipboard!'))
+      .catch(() => toast.error('Gagal menyalin ke clipboard.'));
   };
 
   const handleSendViaGateway = async () => {
