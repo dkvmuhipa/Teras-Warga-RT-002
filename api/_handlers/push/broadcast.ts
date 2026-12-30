@@ -5,7 +5,7 @@ import {
   getFirebaseAdmin,
   isRateLimited,
   verifyAdminRequest,
-} from '../../_lib/firebaseAdmin';
+} from '../../_lib/firebaseAdmin.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (applyCors(req, res, 'OPTIONS,POST')) return;

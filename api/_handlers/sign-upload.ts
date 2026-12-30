@@ -5,7 +5,7 @@ import {
   getClientIp,
   isRateLimited,
   sanitizeUploadFolder,
-} from '../_lib/firebaseAdmin';
+} from '../_lib/firebaseAdmin.js';
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME || 'dwybhobnw',

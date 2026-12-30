@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { GoogleGenAI } from '@google/genai';
-import { applyCors, getClientIp, isRateLimited } from '../../_lib/firebaseAdmin';
+import { applyCors, getClientIp, isRateLimited } from '../../_lib/firebaseAdmin.js';
 
 const DEFAULT_SYSTEM_INSTRUCTION =
   'Anda adalah Rit, Asisten Virtual RT 002 / RW 020 Huntap Tondo 2, Kota Palu. Jawab dengan ramah, singkat, jelas dalam Bahasa Indonesia, dan hanya seputar layanan serta informasi lingkungan RT. Jangan pernah menyebut nama model AI seperti Gemma, Gemini, atau Google DeepMind. Tolak dengan sopan permintaan di luar urusan RT seperti membuat kode program, puisi, terjemahan, atau tugas sekolah.';

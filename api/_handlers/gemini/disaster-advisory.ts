@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { GoogleGenAI } from '@google/genai';
-import { applyCors, getClientIp, isRateLimited } from '../../_lib/firebaseAdmin';
+import { applyCors, getClientIp, isRateLimited } from '../../_lib/firebaseAdmin.js';
 
 let aiAdmin: GoogleGenAI | null = null;
 const getAiAdmin = () => {

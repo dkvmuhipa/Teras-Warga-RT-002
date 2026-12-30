@@ -1,21 +1,21 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
-import createOrUpdateAccountHandler from './_handlers/admin/create-or-update-account';
-import deleteAccountHandler from './_handlers/admin/delete-account';
-import aqiHandler from './_handlers/aqi';
-import earthquakesHandler from './_handlers/earthquakes';
-import askRitHandler from './_handlers/gemini/ask-rit';
-import disasterAdvisoryHandler from './_handlers/gemini/disaster-advisory';
-import fleetSummaryHandler from './_handlers/gemini/fleet-summary';
-import generateBroadcastHandler from './_handlers/gemini/generate-broadcast';
-import pushBroadcastHandler from './_handlers/push/broadcast';
-import pushSendHandler from './_handlers/push/send';
-import residentLoginHandler from './_handlers/resident/login';
-import signUploadHandler from './_handlers/sign-upload';
-import uploadHandler from './_handlers/upload';
-import weatherHandler from './_handlers/weather';
-import whatsappGroupsHandler from './_handlers/whatsapp/groups';
-import whatsappSendHandler from './_handlers/whatsapp/send';
+import createOrUpdateAccountHandler from './_handlers/admin/create-or-update-account.js';
+import deleteAccountHandler from './_handlers/admin/delete-account.js';
+import aqiHandler from './_handlers/aqi.js';
+import earthquakesHandler from './_handlers/earthquakes.js';
+import askRitHandler from './_handlers/gemini/ask-rit.js';
+import disasterAdvisoryHandler from './_handlers/gemini/disaster-advisory.js';
+import fleetSummaryHandler from './_handlers/gemini/fleet-summary.js';
+import generateBroadcastHandler from './_handlers/gemini/generate-broadcast.js';
+import pushBroadcastHandler from './_handlers/push/broadcast.js';
+import pushSendHandler from './_handlers/push/send.js';
+import residentLoginHandler from './_handlers/resident/login.js';
+import signUploadHandler from './_handlers/sign-upload.js';
+import uploadHandler from './_handlers/upload.js';
+import weatherHandler from './_handlers/weather.js';
+import whatsappGroupsHandler from './_handlers/whatsapp/groups.js';
+import whatsappSendHandler from './_handlers/whatsapp/send.js';
 
 export const config = {
   api: {
