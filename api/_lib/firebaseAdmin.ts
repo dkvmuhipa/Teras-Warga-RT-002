@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import admin from 'firebase-admin';
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 
@@ -312,4 +313,11 @@ export function formatUsgsLocation(place?: string): string {
     .replace(/km\s+(NE|NW|SE|SW|N|S|E|W)\s+of\s+/i, (_, dir: string) => `km ${dirMap[dir.toUpperCase()] || dir} dari `)
     .replace(/Indonesia/gi, 'Sulawesi Tengah')
     .trim();
+}
+
+export function safeEqualSecret(a: string, b: string): boolean {
+  if (!a || !b) return false;
+  const hashA = crypto.createHash('sha256').update(a, 'utf8').digest();
+  const hashB = crypto.createHash('sha256').update(b, 'utf8').digest();
+  return crypto.timingSafeEqual(hashA, hashB);
 }

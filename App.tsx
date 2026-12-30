@@ -617,8 +617,14 @@ export const App = () => {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      setIsAdmin(!!user);
-      if (user && user.email) {
+      const tokenResult = user ? await user.getIdTokenResult().catch(() => null) : null;
+      if (!user || tokenResult?.claims?.resident === true) {
+        setIsAdmin(false);
+        setAdminRole(null);
+        return;
+      }
+      setIsAdmin(true);
+      if (user.email) {
         try {
           // Check if Super Admin first (hardcoded root emails or Dynamic RBAC in platform_admins)
           if (isSuperAdminEmail(user.email)) {

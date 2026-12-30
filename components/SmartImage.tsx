@@ -60,7 +60,7 @@ export const SmartImage: React.FC<SmartImageProps> = ({
       URL.revokeObjectURL(blobUrl);
     } catch (err) {
       // Fallback: Open in new window
-      window.open(src, '_blank');
+      window.open(src, '_blank', 'noopener,noreferrer');
     }
   };
 

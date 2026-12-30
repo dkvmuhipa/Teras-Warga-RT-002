@@ -118,7 +118,7 @@ export const PublicLetterDownload: React.FC<PublicLetterDownloadProps> = ({ pdfC
       jsPDF.prototype.save = originalSave;
       toast.dismiss(toastId);
       if (blobUrl) {
-        window.open(blobUrl, '_blank');
+        window.open(blobUrl, '_blank', 'noopener,noreferrer');
       } else {
         toast.info('Gunakan tombol Unduh Berkas untuk menyimpan file.');
       }

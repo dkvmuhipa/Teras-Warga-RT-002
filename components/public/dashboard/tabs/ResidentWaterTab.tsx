@@ -64,7 +64,7 @@ export const ResidentWaterTab: React.FC<ResidentWaterTabProps> = ({
             type="button"
             onClick={() => {
               const text = encodeURIComponent(`Halo Pengurus RT 002, saya dari Blok ${currentHouse?.block}-${currentHouse?.number} ingin konfirmasi tindak lanjut laporan penggantian meteran PDAM yang hilang di rumah kami.`);
-              window.open(`https://wa.me/?text=${text}`, '_blank');
+              window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener,noreferrer');
             }}
             className="px-4 py-2.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold uppercase tracking-wider rounded-xl shadow-md transition-colors active:scale-95 whitespace-nowrap cursor-pointer"
           >
@@ -98,7 +98,7 @@ export const ResidentWaterTab: React.FC<ResidentWaterTabProps> = ({
             type="button"
             onClick={() => {
               const text = encodeURIComponent(`Halo Pengurus RT 002, saya dari Blok ${currentHouse?.block}-${currentHouse?.number} ingin konfirmasi terkait status meteran PDAM di rumah kami.`);
-              window.open(`https://wa.me/?text=${text}`, '_blank');
+              window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener,noreferrer');
             }}
             className="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold uppercase tracking-wider rounded-xl shadow-md transition-colors active:scale-95 whitespace-nowrap cursor-pointer"
           >

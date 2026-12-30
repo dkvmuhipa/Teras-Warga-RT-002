@@ -20,6 +20,7 @@ import askRitHandler from "./api/gemini/ask-rit";
 import disasterAdvisoryHandler from "./api/gemini/disaster-advisory";
 import generateBroadcastHandler from "./api/gemini/generate-broadcast";
 import fleetSummaryHandler from "./api/gemini/fleet-summary";
+import residentLoginHandler from "./api/resident/login";
 
 process.on("uncaughtException", (err: any) => {
   if (err?.code === "EADDRINUSE") {
@@ -73,6 +74,7 @@ async function startServer() {
   app.all("/api/gemini/disaster-advisory", toExpress(disasterAdvisoryHandler));
   app.all("/api/gemini/generate-broadcast", toExpress(generateBroadcastHandler));
   app.all("/api/gemini/fleet-summary", toExpress(fleetSummaryHandler));
+  app.all("/api/resident/login", toExpress(residentLoginHandler));
 
   app.all("/api/*all", (req, res) => {
     console.warn(`API route not found: ${req.method} ${req.url}`);

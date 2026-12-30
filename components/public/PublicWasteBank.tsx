@@ -120,7 +120,7 @@ export const PublicWasteBank: React.FC<PublicWasteBankProps> = ({ houseId, house
     const houseName = currentHouse ? `Blok ${currentHouse.block}-${currentHouse.number} (${currentHouse.headOfFamily})` : selectedHouseId;
     const message = `Halo Bendahara RT 02,%0ASaya dari *${houseName}* ingin mengajukan penukaran saldo Bank Sampah sebesar *Rp ${redeemAmount.toLocaleString()}* untuk keperluan *${redeemType}*. Mohon proses pengajuan ini. Terima kasih!`;
     
-    window.open(`https://wa.me/?text=${message}`, '_blank');
+    window.open(`https://wa.me/?text=${message}`, '_blank', 'noopener,noreferrer');
     setIsRedeemModalOpen(false);
     toast.success('Permintaan penukaran telah dibuat.', {
       description: 'Dialihkan ke WhatsApp Bendahara RT...'

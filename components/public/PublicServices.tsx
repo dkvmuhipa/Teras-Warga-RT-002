@@ -36,17 +36,16 @@ export const PublicServices: React.FC<PublicServicesProps> = ({ pdfConfig, house
       : undefined;
 
   const [activeTab, setActiveTab] = useState<ServiceTab>(trackParam ? 'history' : initialTab);
-  const [localHistory, setLocalHistory] = useState<any[]>([]);
-  const [accessCode, setAccessCode] = useState('');
-
-  useEffect(() => {
+  const [localHistory, setLocalHistory] = useState<any[]>(() => {
     try {
       const stored = localStorage.getItem('userRequestHistory');
-      if (stored) setLocalHistory(JSON.parse(stored));
+      return stored ? JSON.parse(stored) : [];
     } catch (e) {
       console.error('Error reading history', e);
+      return [];
     }
-  }, []);
+  });
+  const [accessCode, setAccessCode] = useState('');
 
   useEffect(() => {
     if (trackParam) {

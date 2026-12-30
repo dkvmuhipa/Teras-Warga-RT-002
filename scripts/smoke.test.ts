@@ -6,6 +6,7 @@ import {
   isAllowedOrigin,
   isRateLimited,
   parseSafeUploadDataUrl,
+  safeEqualSecret,
   sanitizeUploadFolder,
 } from '../api/_lib/firebaseAdmin.ts';
 import {
@@ -119,4 +120,12 @@ test('getRouteSubscriptionFlags limits Firestore listeners to active route', () 
     donations: true,
     infoExtras: true,
   });
+});
+
+test('safeEqualSecret performs constant-time comparison across equal, mismatched, and empty inputs', () => {
+  assert.equal(safeEqualSecret('123456', '123456'), true);
+  assert.equal(safeEqualSecret('123456', '123457'), false);
+  assert.equal(safeEqualSecret('1234', '123456'), false);
+  assert.equal(safeEqualSecret('', ''), false);
+  assert.equal(safeEqualSecret('', '123456'), false);
 });

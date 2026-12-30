@@ -38,6 +38,12 @@ service cloud.firestore {
       );
     }
 
+    function isResidentOwner(houseId) {
+      return isAuthenticated() &&
+        request.auth.token.resident == true &&
+        request.auth.token.houseId == houseId;
+    }
+
     // ===============================================================
     // Rules for Collections
     // ===============================================================
@@ -155,10 +161,10 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // UMKM Orders
+    // UMKM Orders (public create; updates & deletes admin-only)
     match /umkmOrders/{id} {
-      allow create, read, update: if true;
-      allow delete: if isAdmin();
+      allow create, read: if true;
+      allow update, delete: if isAdmin();
     }
 
     // Notifications
@@ -179,10 +185,10 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Patrol Sessions
+    // Patrol Sessions (updates & deletes admin-only)
     match /patrolSessions/{id} {
-      allow read, create, update: if true;
-      allow delete: if isAdmin();
+      allow read, create: if true;
+      allow update, delete: if isAdmin();
     }
 
     // Bills
@@ -257,14 +263,14 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Attendance & Ronda Attendance
+    // Attendance & Ronda Attendance (public check-in create; updates & deletes admin-only)
     match /attendance/{id} {
-      allow read, create, update: if true;
-      allow delete: if isAdmin();
+      allow read, create: if true;
+      allow update, delete: if isAdmin();
     }
     match /rondaAttendance/{id} {
-      allow read, create, update: if true;
-      allow delete: if isAdmin();
+      allow read, create: if true;
+      allow update, delete: if isAdmin();
     }
 
     // Population Reports
@@ -273,10 +279,10 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Ronda Swap Requests
+    // Ronda Swap Requests (public submit; admin approves/updates/deletes)
     match /rondaSwapRequests/{id} {
-      allow read, create, update: if true;
-      allow delete: if isAdmin();
+      allow read, create: if true;
+      allow update, delete: if isAdmin();
     }
 
     // Health Records (used by PublicHealth Posyandu lookup; writes restricted to admin)
@@ -342,7 +348,7 @@ service cloud.firestore {
     // Update Requests
     match /updateRequests/{id} {
       allow create: if true;
-      allow read: if isAdmin() || (resource != null && resource.data.houseId != null);
+      allow read: if isAdmin() || (resource != null && isResidentOwner(resource.data.houseId));
       allow update, delete: if isAdmin();
     }
 
@@ -379,16 +385,16 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Asset Borrow Requests (Peminjaman Aset RT)
+    // Asset Borrow Requests (public submit; admin approves/updates/deletes)
     match /assetBorrowRequests/{id} {
-      allow read, create, update: if true;
-      allow delete: if isAdmin();
+      allow read, create: if true;
+      allow update, delete: if isAdmin();
     }
 
-    // Community Works (Agenda Kerja Bakti & Gotong Royong)
+    // Community Works (admin manages tasks & attendances)
     match /communityWorks/{id} {
-      allow read, create, update: if true;
-      allow delete: if isAdmin();
+      allow read, create: if true;
+      allow update, delete: if isAdmin();
     }
 
     // Monthly Activity Reports (Laporan Bulanan Kegiatan RT)
@@ -421,10 +427,10 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
-    // Water Meter Readings (Catat Meter Air Mandiri & Utilitas)
+    // Water Meter Readings (resident submits reading; admin verifies/updates/deletes)
     match /waterMeterReadings/{id} {
-      allow read, create, update: if true;
-      allow delete: if isAdmin();
+      allow read, create: if true;
+      allow update, delete: if isAdmin();
     }
 
     // Rental Contracts (public form can create; admin-only read/update/delete)

@@ -10,17 +10,12 @@ export default defineConfig(({ mode }) => {
   const cwd = process.cwd();
   const env = loadEnv(mode, cwd, '');
 
-  // Filter environment variables exposed to the client bundle to prevent leaking OS/CI secrets
+  // Filter environment variables exposed to the client bundle to prevent leaking server secrets
   const safeClientEnv = Object.fromEntries(
     Object.entries(env).filter(
-      ([key]) =>
-        key.startsWith('VITE_') ||
-        key === 'API_KEY' ||
-        key === 'GEMINI_API_KEY' ||
-        key === 'GOOGLE_MAPS_PLATFORM_KEY'
+      ([key]) => key.startsWith('VITE_') || key === 'GOOGLE_MAPS_PLATFORM_KEY'
     )
   );
-  const resolvedApiKey = env.GEMINI_API_KEY || env.API_KEY || process.env.GEMINI_API_KEY || process.env.API_KEY || '';
   const resolvedMapsKey = env.GOOGLE_MAPS_PLATFORM_KEY || process.env.GOOGLE_MAPS_PLATFORM_KEY || '';
 
   return {
@@ -67,7 +62,30 @@ export default defineConfig(({ mode }) => {
             '**/IncomingMailManager-*.js',
             '**/AuditLogManager-*.js',
             '**/PanicAlertLogs-*.js',
-            '**/TenantRegistrationModal-*.js'
+            '**/TenantRegistrationModal-*.js',
+            '**/AddEditResidentModal-*.js',
+            '**/PaymentModal-*.js',
+            '**/EditPaymentModal-*.js',
+            '**/PopulationReportManager-*.js',
+            '**/ResidentDetailDrawer-*.js',
+            '**/ResidentRegistrationList-*.js',
+            '**/ResidentIuranManager-*.js',
+            '**/ResidentAnalytics-*.js',
+            '**/HealthManagement-*.js',
+            '**/OfficialManagement-*.js',
+            '**/UpdateRequestManager-*.js',
+            '**/ExcelImportModal-*.js',
+            '**/OccupantTransitionModal-*.js',
+            '**/BillDetailModal-*.js',
+            '**/reports-*.js',
+            '**/letters-*.js',
+            '**/residents-*.js',
+            '**/finance-*.js',
+            '**/programs-*.js',
+            '**/pbb-*.js',
+            '**/community-*.js',
+            '**/fleet-*.js',
+            '**/shared-*.js'
           ],
           runtimeCaching: [
             {
@@ -192,15 +210,11 @@ export default defineConfig(({ mode }) => {
       },
     },
     define: {
-      'process.env.API_KEY': JSON.stringify(resolvedApiKey),
-      'process.env.GEMINI_API_KEY': JSON.stringify(resolvedApiKey),
       'process.env.GOOGLE_MAPS_PLATFORM_KEY': JSON.stringify(resolvedMapsKey),
       'process.env.NODE_ENV': JSON.stringify(mode),
-      // Only expose safe whitelisted client variables
+      // Only expose safe whitelisted client variables (never GEMINI_API_KEY / API_KEY)
       'process.env': JSON.stringify({
         ...safeClientEnv,
-        API_KEY: resolvedApiKey,
-        GEMINI_API_KEY: resolvedApiKey,
         GOOGLE_MAPS_PLATFORM_KEY: resolvedMapsKey,
         NODE_ENV: mode
       })

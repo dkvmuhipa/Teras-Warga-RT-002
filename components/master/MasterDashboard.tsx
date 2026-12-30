@@ -171,7 +171,7 @@ export const MasterDashboard: React.FC<MasterDashboardProps> = ({
       `Tertanda,\n*Ketua & Pengurus RW 020 Tondo*`
     );
 
-    window.open(`https://wa.me/?text=${text}`, '_blank');
+    window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener,noreferrer');
   };
 
   // 1. PIN GATEKEEPER SCREEN (If not authenticated)

@@ -31,8 +31,13 @@ export const PublicHealth: React.FC = () => {
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setIsAdmin(!!user);
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        setIsAdmin(false);
+        return;
+      }
+      const tokenResult = await user.getIdTokenResult().catch(() => null);
+      setIsAdmin(Boolean(user.email && tokenResult?.claims?.resident !== true));
     });
     return () => unsubscribe();
   }, []);

@@ -1,14 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { applyCors } from './_lib/firebaseAdmin';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS');
-
-  if (req.method === 'OPTIONS') {
-    res.status(200).end();
-    return;
-  }
+  if (applyCors(req, res, 'GET,OPTIONS')) return;
 
   try {
     const controller = new AbortController();
@@ -24,13 +18,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const data = await aqiRes.json();
     return res.status(200).json(data);
   } catch (error) {
-    console.warn("Vercel AQI Function Error (Serving fallback):", error);
+    console.warn('Vercel AQI Function Error (Serving fallback):', error);
     return res.status(200).json({
       current: {
         us_aqi: 25,
         pm2_5: 5,
-        pm10: 10
-      }
+        pm10: 10,
+      },
     });
   }
 }

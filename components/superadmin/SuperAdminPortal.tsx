@@ -1456,7 +1456,7 @@ export const SuperAdminPortal: React.FC<SuperAdminPortalProps> = ({
                                 </button>
 
                                 <button
-                                  onClick={() => window.open(`#/?rt=${t.slug || t.id}`, '_blank')}
+                                  onClick={() => window.open(`#/?rt=${t.slug || t.id}`, '_blank', 'noopener,noreferrer')}
                                   className="p-1.5 bg-white hover:bg-slate-100 text-slate-600 hover:text-slate-900 border border-slate-200 rounded-xl transition-colors cursor-pointer shadow-2xs"
                                   title="Buka Portal Publik RT"
                                 >
@@ -1586,7 +1586,7 @@ export const SuperAdminPortal: React.FC<SuperAdminPortalProps> = ({
                         </button>
 
                         <button
-                          onClick={() => window.open(`#/?rt=${t.slug || t.id}`, '_blank')}
+                          onClick={() => window.open(`#/?rt=${t.slug || t.id}`, '_blank', 'noopener,noreferrer')}
                           className="p-2 bg-white hover:bg-slate-100 text-slate-600 hover:text-slate-900 border border-slate-200 rounded-xl transition-colors cursor-pointer shadow-2xs"
                           title="Buka Web Publik RT"
                         >

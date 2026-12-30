@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { signInWithCustomToken, signOut } from 'firebase/auth';
+import { auth } from '../../firebase';
 import { AnimatePresence } from 'motion/react';
 import { toast } from 'sonner';
 import { Sun, Moon } from 'lucide-react';
@@ -416,7 +418,41 @@ export const PublicResidentDashboard: React.FC<PublicResidentDashboardProps> = (
 
   const handlePinSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const isValid = await validateResidentAccess(tempHouseId, pinInput);
+    let isValid = false;
+    let serverChecked = false;
+
+    try {
+      const res = await fetch('/api/resident/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ houseId: tempHouseId, accessCode: pinInput }),
+      });
+      if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        if (data?.customToken) {
+          serverChecked = true;
+          isValid = true;
+          // Do not overwrite an active admin session when an admin previews the resident portal
+          if (!auth.currentUser?.email) {
+            await signInWithCustomToken(auth, data.customToken).catch(() => {});
+          }
+        }
+      } else if (res.status === 401 || res.status === 400 || res.status === 429) {
+        serverChecked = true;
+        isValid = false;
+        if (res.status === 429) {
+          const errData = await res.json().catch(() => ({}));
+          toast.error(errData?.error || 'Terlalu banyak percobaan PIN. Coba lagi dalam 5 menit.');
+        }
+      }
+    } catch {
+      // Offline / unreachable server: fall back to client check below
+    }
+
+    if (!serverChecked) {
+      isValid = await validateResidentAccess(tempHouseId, pinInput);
+    }
+
     if (isValid) {
       const house = houses.find(h => h.id === tempHouseId);
       setSelectedHouseId(tempHouseId);
@@ -476,6 +512,10 @@ export const PublicResidentDashboard: React.FC<PublicResidentDashboardProps> = (
     sessionStorage.removeItem('resident_house_id');
     sessionStorage.removeItem('resident_name');
     sessionStorage.removeItem('resident_location');
+
+    if (auth.currentUser && !auth.currentUser.email) {
+      signOut(auth).catch(() => {});
+    }
 
     toast.success('Sesi portal warga telah keluar.', {
       description: 'Seluruh data hunian dan profil Anda telah dibersihkan secara aman dari perangkat ini.'
