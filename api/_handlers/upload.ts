@@ -6,7 +6,7 @@ import {
   isRateLimited,
   parseSafeUploadDataUrl,
   sanitizeUploadFolder,
-} from './_lib/firebaseAdmin';
+} from '../_lib/firebaseAdmin';
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME || 'dwybhobnw',

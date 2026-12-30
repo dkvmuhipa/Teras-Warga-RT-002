@@ -22,6 +22,7 @@ import {
   isPersonaBrokenResponse,
   matchLocalRagIntent,
 } from '../services/localAiService.ts';
+import { API_ROUTES, resolveApiRoutePath } from '../api/index.ts';
 
 test('formatWitaDate keeps UTC late-evening timestamp on the next WITA calendar day', () => {
   // 2026-12-27 16:30 UTC === 2026-12-28 00:30 WITA
@@ -156,4 +157,40 @@ test('Rit guardrails keep persona on RT 002 and block coding/model-leak replies'
   );
   assert.equal(isPersonaBrokenResponse('Contoh:\n```python\nprint(1)\n```'), true);
   assert.equal(isPersonaBrokenResponse('Jadwal ronda malam ini adalah pukul 22.00 WITA di pos.'), false);
+});
+
+test('api/index resolves Vercel rewritten and direct Express API paths across all 16 routes', () => {
+  assert.equal(
+    resolveApiRoutePath({ query: { __path: '/admin/create-or-update-account' } }),
+    '/api/admin/create-or-update-account'
+  );
+  assert.equal(
+    resolveApiRoutePath({ url: '/api/resident/login?x=1' }),
+    '/api/resident/login'
+  );
+  assert.equal(
+    resolveApiRoutePath({ url: '/api/earthquakes/' }),
+    '/api/earthquakes'
+  );
+  assert.equal(Object.keys(API_ROUTES).length, 16);
+  for (const route of [
+    '/api/admin/create-or-update-account',
+    '/api/admin/delete-account',
+    '/api/aqi',
+    '/api/earthquakes',
+    '/api/gemini/ask-rit',
+    '/api/gemini/disaster-advisory',
+    '/api/gemini/fleet-summary',
+    '/api/gemini/generate-broadcast',
+    '/api/push/broadcast',
+    '/api/push/send',
+    '/api/resident/login',
+    '/api/sign-upload',
+    '/api/upload',
+    '/api/weather',
+    '/api/whatsapp/groups',
+    '/api/whatsapp/send',
+  ]) {
+    assert.equal(typeof API_ROUTES[route], 'function', `Missing handler for ${route}`);
+  }
 });
