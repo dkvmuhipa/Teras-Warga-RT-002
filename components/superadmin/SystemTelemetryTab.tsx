@@ -78,7 +78,7 @@ export const SystemTelemetryTab: React.FC<SystemTelemetryTabProps> = ({ fleetCou
     // Ping Vercel Edge CDN static asset
     const startEdge = performance.now();
     try {
-      const edgeRes = await fetch('/manifest.json', { method: 'HEAD', cache: 'no-store' });
+      const edgeRes = await fetch('/manifest.webmanifest', { method: 'HEAD', cache: 'no-store' });
       const elapsedEdge = Math.round(performance.now() - startEdge);
       setEdgeLatencyMs(elapsedEdge);
       if (edgeRes.ok) {

@@ -23,10 +23,13 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       VitePWA({
-        registerType: 'prompt',
+        registerType: 'autoUpdate',
         injectRegister: 'script',
         includeAssets: ['logo-rt.svg', 'robots.txt', 'sitemap.xml', 'llms.txt', 'firebase-messaging-sw.js'],
         workbox: {
+          clientsClaim: true,
+          skipWaiting: true,
+          cleanupOutdatedCaches: true,
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5MB
           globPatterns: ['**/*.{js,css,html,ico,svg,woff2}'],
           globIgnores: [
@@ -147,6 +150,11 @@ export default defineConfig(({ mode }) => {
           ]
         },
         manifest: {
+          id: '/',
+          scope: '/',
+          start_url: '/',
+          lang: 'id',
+          dir: 'ltr',
           name: 'TERAS RT 02 - Sistem Warga Digital',
           short_name: 'TERAS RT02',
           description: 'Sistem Informasi Digital, Pelayanan Warga, Siskamling & Bank Sampah RT 02',
