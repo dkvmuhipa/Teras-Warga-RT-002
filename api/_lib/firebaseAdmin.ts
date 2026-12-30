@@ -1,5 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import admin from 'firebase-admin';
+import fs from 'fs';
+import path from 'path';
 
 export const SUPER_ADMIN_EMAILS = new Set([
   'admin@teras.id',
@@ -51,6 +53,20 @@ export function getFirebaseAdmin(): typeof admin {
       return admin;
     } catch (e: any) {
       console.warn('⚠️ [API] Failed initializing with individual credentials:', e.message);
+    }
+  }
+
+  const localServiceAccountPath = path.join(process.cwd(), 'firebase-service-account.json');
+  if (fs.existsSync(localServiceAccountPath)) {
+    try {
+      const serviceAccount = JSON.parse(fs.readFileSync(localServiceAccountPath, 'utf8'));
+      admin.initializeApp({
+        credential: admin.credential.cert(serviceAccount),
+        projectId: serviceAccount.project_id || projectId,
+      });
+      return admin;
+    } catch (e: any) {
+      console.warn('⚠️ [API] Failed reading local firebase-service-account.json:', e.message);
     }
   }
 

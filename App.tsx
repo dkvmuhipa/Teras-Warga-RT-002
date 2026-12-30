@@ -4,6 +4,7 @@ import * as ReactRouterDOM from 'react-router-dom';
 import { Toaster, toast } from 'sonner';
 import { AlertTriangle, Loader2, Home, FileText, MapPin, Phone, Clock, ShieldCheck, Compass, Share2 } from 'lucide-react';
 import { CAMPAIGN_ROUTE_MAP, sharePortalSocial } from './src/utils/shareUtils';
+import { getRouteSubscriptionFlags } from './src/utils/routeSubscriptions';
 
 // Destructure React Router DOM components
 const { HashRouter, Routes, Route, useNavigate, useLocation, useSearchParams, Navigate } = ReactRouterDOM;
@@ -513,36 +514,68 @@ export const App = () => {
     };
   }, [tenantId]);
 
-  // On-Demand Secondary Route Subscriptions (Subscribed only when leaving '/' or in Admin mode)
-  const needsExtendedData = isAdmin || (activeHash !== '/' && activeHash !== '');
-  useEffect(() => {
-    if (!needsExtendedData) return;
+  // Route-Scoped Secondary Subscriptions (only open listeners needed by the active route)
+  const routeFlags = getRouteSubscriptionFlags(activeHash, isAdmin);
 
-    const unsubNews = subscribeToNews((data) => setNews(data));
-    const unsubInventory = subscribeToCollection('inventory', (data) => setInventory(data));
-    const unsubUmkm = subscribeToCollection('umkm', (data) => setUmkm(data));
-    const unsubPopulationReports = subscribeToCollection('populationReports', (data) => setPopulationReports(data));
+  useEffect(() => {
+    if (!routeFlags.financial) return;
     const unsubIuranPayments = subscribeToCollection('iuranPayments', (data) => setIuranPayments(data));
-    const unsubGuestReports = subscribeToGuestReports((data) => setGuestReports(data));
-    const unsubInventoryLogs = subscribeToCollection('inventoryLogs', (data) => setInventoryLogs(data));
-    const unsubDocuments = subscribeToDocuments((data) => setDocuments(data));
-    const unsubRondaLogs = subscribeToRondaLogs((data) => setRondaLogs(data));
-    const unsubRondaAttendance = getRondaAttendance((data) => setRondaAttendance(data));
-    const unsubSwapRequests = subscribeToRondaSwapRequests((data) => setRondaSwapRequests(data));
-    const unsubFAQ = subscribeToFAQ((data) => setFaqItems(data));
-    const unsubEvents = subscribeToEvents((data) => setEvents(data));
-    const unsubWasteDeposits = subscribeToWasteDeposits((data) => setWasteDeposits(data));
-    const unsubDonations = subscribeToDonationCampaigns((data) => setDonationCampaigns(data));
     const unsubCash = subscribeToCollection('cashFlow', (data) => setCashFlow(data));
     const unsubBills = subscribeToCollection('bills', (data) => setBills(data));
-
     return () => {
-      unsubNews(); unsubInventory(); unsubUmkm(); unsubPopulationReports();
-      unsubIuranPayments(); unsubGuestReports(); unsubInventoryLogs(); unsubDocuments();
-      unsubRondaLogs(); unsubRondaAttendance(); unsubSwapRequests(); unsubFAQ();
-      unsubEvents(); unsubWasteDeposits(); unsubDonations(); unsubCash(); unsubBills();
+      unsubIuranPayments();
+      unsubCash();
+      unsubBills();
     };
-  }, [tenantId, needsExtendedData]);
+  }, [tenantId, routeFlags.financial]);
+
+  useEffect(() => {
+    if (!routeFlags.umkm) return;
+    const unsubUmkm = subscribeToCollection('umkm', (data) => setUmkm(data));
+    return () => {
+      unsubUmkm();
+    };
+  }, [tenantId, routeFlags.umkm]);
+
+  useEffect(() => {
+    if (!routeFlags.documents) return;
+    const unsubDocuments = subscribeToDocuments((data) => setDocuments(data));
+    return () => {
+      unsubDocuments();
+    };
+  }, [tenantId, routeFlags.documents]);
+
+  useEffect(() => {
+    if (!routeFlags.faq) return;
+    const unsubFAQ = subscribeToFAQ((data) => setFaqItems(data));
+    return () => {
+      unsubFAQ();
+    };
+  }, [tenantId, routeFlags.faq]);
+
+  useEffect(() => {
+    if (!routeFlags.donations) return;
+    const unsubDonations = subscribeToDonationCampaigns((data) => setDonationCampaigns(data));
+    return () => {
+      unsubDonations();
+    };
+  }, [tenantId, routeFlags.donations]);
+
+  useEffect(() => {
+    if (!routeFlags.infoExtras) return;
+    const unsubNews = subscribeToNews((data) => setNews(data));
+    const unsubEvents = subscribeToEvents((data) => setEvents(data));
+    const unsubWasteDeposits = subscribeToWasteDeposits((data) => setWasteDeposits(data));
+    const unsubRondaLogs = subscribeToRondaLogs((data) => setRondaLogs(data));
+    const unsubSwapRequests = subscribeToRondaSwapRequests((data) => setRondaSwapRequests(data));
+    return () => {
+      unsubNews();
+      unsubEvents();
+      unsubWasteDeposits();
+      unsubRondaLogs();
+      unsubSwapRequests();
+    };
+  }, [tenantId, routeFlags.infoExtras]);
 
   // Admin-Only/Restricted Subscriptions
   useEffect(() => {
@@ -551,6 +584,11 @@ export const App = () => {
       setPopulationLogs([]);
       setUpdateRequests([]);
       setIncomingMails([]);
+      setInventory([]);
+      setInventoryLogs([]);
+      setPopulationReports([]);
+      setGuestReports([]);
+      setRondaAttendance([]);
       return;
     }
 
@@ -558,12 +596,22 @@ export const App = () => {
     const unsubPopulationLogs = subscribeToPopulationLogs((data) => setPopulationLogs(data));
     const unsubUpdateRequests = subscribeToUpdateRequests(setUpdateRequests);
     const unsubIncomingMails = subscribeToIncomingMails(setIncomingMails);
+    const unsubInventory = subscribeToCollection('inventory', (data) => setInventory(data));
+    const unsubInventoryLogs = subscribeToCollection('inventoryLogs', (data) => setInventoryLogs(data));
+    const unsubPopulationReports = subscribeToCollection('populationReports', (data) => setPopulationReports(data));
+    const unsubGuestReports = subscribeToGuestReports((data) => setGuestReports(data));
+    const unsubRondaAttendance = getRondaAttendance((data) => setRondaAttendance(data));
 
     return () => {
       unsubResidentRegistrations();
       unsubPopulationLogs();
       unsubUpdateRequests();
       unsubIncomingMails();
+      unsubInventory();
+      unsubInventoryLogs();
+      unsubPopulationReports();
+      unsubGuestReports();
+      unsubRondaAttendance();
     };
   }, [isAdmin, tenantId]);
 

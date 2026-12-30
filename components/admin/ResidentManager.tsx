@@ -5,25 +5,27 @@ import {
   isMonthMatch,
   calculateAge
 } from '../../src/utils/dateUtils';
-import { BillDetailModal } from './BillDetailModal';
-import { ResidentAnalytics } from './ResidentAnalytics';
+const BillDetailModal = React.lazy(() => import('./BillDetailModal').then(m => ({ default: m.BillDetailModal })));
+const ResidentAnalytics = React.lazy(() => import('./ResidentAnalytics').then(m => ({ default: m.ResidentAnalytics })));
 import { ResidentCard } from './ResidentCard';
-import { DemographicAnalytics } from './DemographicAnalytics';
+const DemographicAnalytics = React.lazy(() => import('./DemographicAnalytics').then(m => ({ default: m.DemographicAnalytics })));
 import { ResidentTableView } from './resident/ResidentTableView';
 import { ResidentGridView } from './resident/ResidentGridView';
-import { ResidentIuranManager } from './resident/ResidentIuranManager';
-import { ResidentRegistrationList } from './resident/ResidentRegistrationList';
-import { ResidentDetailDrawer } from './resident/ResidentDetailDrawer';
-import { AddEditResidentModal, PaymentModal, EditPaymentModal } from './resident/ResidentModals';
+const ResidentIuranManager = React.lazy(() => import('./resident/ResidentIuranManager').then(m => ({ default: m.ResidentIuranManager })));
+const ResidentRegistrationList = React.lazy(() => import('./resident/ResidentRegistrationList').then(m => ({ default: m.ResidentRegistrationList })));
+const ResidentDetailDrawer = React.lazy(() => import('./resident/ResidentDetailDrawer').then(m => ({ default: m.ResidentDetailDrawer })));
+const AddEditResidentModal = React.lazy(() => import('./resident/modals/AddEditResidentModal').then(m => ({ default: m.AddEditResidentModal })));
+const PaymentModal = React.lazy(() => import('./resident/modals/PaymentModal').then(m => ({ default: m.PaymentModal })));
+const EditPaymentModal = React.lazy(() => import('./resident/modals/EditPaymentModal').then(m => ({ default: m.EditPaymentModal })));
 import { ResidentStats } from './resident/ResidentStats';
 import { ResidentControls } from './resident/ResidentControls';
-import { ExcelImportModal } from './resident/ExcelImportModal';
+const ExcelImportModal = React.lazy(() => import('./resident/ExcelImportModal').then(m => ({ default: m.ExcelImportModal })));
 import { useFinancial } from '../../context/FinancialContext';
-import { PopulationReportManager } from './PopulationReportManager';
-import { UpdateRequestManager } from './UpdateRequestManager';
-import { GuestManager } from './GuestManager';
-import { HealthManagement } from './HealthManagement';
-import { OfficialManagement } from './OfficialManagement';
+const PopulationReportManager = React.lazy(() => import('./PopulationReportManager').then(m => ({ default: m.PopulationReportManager })));
+const UpdateRequestManager = React.lazy(() => import('./UpdateRequestManager').then(m => ({ default: m.UpdateRequestManager })));
+const GuestManager = React.lazy(() => import('./GuestManager').then(m => ({ default: m.GuestManager })));
+const HealthManagement = React.lazy(() => import('./HealthManagement').then(m => ({ default: m.HealthManagement })));
+const OfficialManagement = React.lazy(() => import('./OfficialManagement').then(m => ({ default: m.OfficialManagement })));
 import { getHouseWasteTier, getHouseWasteFee } from '../../constants';
 import { 
   Search, Filter, Grid, List, UserPlus, Download, Upload, 
@@ -34,7 +36,7 @@ import {
   ShieldAlert, Briefcase, ArrowLeft, Sliders, Check, FileSpreadsheet, Sparkles, ShieldCheck
 } from 'lucide-react';
 import { House, Report, Official, CashFlow, PdfConfig, PaymentStatus, ResidentRegistration, Bill, Role, OccupantHistoryItem } from '../../types';
-import { OccupantTransitionModal } from './resident/OccupantTransitionModal';
+const OccupantTransitionModal = React.lazy(() => import('./resident/OccupantTransitionModal').then(m => ({ default: m.OccupantTransitionModal })));
 import { HouseMap } from '../HouseMap';
 // PDF service imported dynamically
 import { 
@@ -2239,71 +2241,83 @@ export const ResidentManager: React.FC<ResidentManagerProps> = ({
 
       <AnimatePresence>
         {isPayModalOpen && payHouse && (
-          <PaymentModal 
-            isOpen={isPayModalOpen}
-            onClose={() => {
-              setIsPayModalOpen(false);
-              setTargetMonths([]);
-              setPayNotes('');
-              setPayerName('');
-            }}
-            payHouse={payHouse}
-            payType={payType}
-            setPayType={setPayType}
-            payAmount={payAmount}
-            setPayAmount={setPayAmount}
-            payDate={payDate}
-            setPayDate={setPayDate}
-            payNotes={payNotes}
-            setPayNotes={setPayNotes}
-            payerName={payerName}
-            setPayerName={setPayerName}
-            targetMonths={targetMonths}
-            setTargetMonths={setTargetMonths}
-            handleSavePayment={handleSavePayment}
-            getIndonesianMonthYear={getIndonesianMonthYear}
-          />
+          <React.Suspense fallback={null}>
+            <PaymentModal 
+              isOpen={isPayModalOpen}
+              onClose={() => {
+                setIsPayModalOpen(false);
+                setTargetMonths([]);
+                setPayNotes('');
+                setPayerName('');
+              }}
+              payHouse={payHouse}
+              payType={payType}
+              setPayType={setPayType}
+              payAmount={payAmount}
+              setPayAmount={setPayAmount}
+              payDate={payDate}
+              setPayDate={setPayDate}
+              payNotes={payNotes}
+              setPayNotes={setPayNotes}
+              payerName={payerName}
+              setPayerName={setPayerName}
+              targetMonths={targetMonths}
+              setTargetMonths={setTargetMonths}
+              handleSavePayment={handleSavePayment}
+              getIndonesianMonthYear={getIndonesianMonthYear}
+            />
+          </React.Suspense>
         )}
       </AnimatePresence>
 
       <AnimatePresence>
         {isEditPaymentModalOpen && editingPayment && (
-          <EditPaymentModal 
-            isOpen={isEditPaymentModalOpen}
-            onClose={() => {
-              setIsEditPaymentModalOpen(false);
-              setPayNotes('');
-              setPayerName('');
-            }}
-            editingPayment={editingPayment}
-            payType={payType}
-            setPayType={setPayType}
-            payAmount={payAmount}
-            setPayAmount={setPayAmount}
-            payDate={payDate}
-            setPayDate={setPayDate}
-            payNotes={payNotes}
-            setPayNotes={setPayNotes}
-            payerName={payerName}
-            setPayerName={setPayerName}
-            handleUpdatePayment={handleUpdatePayment}
-          />
+          <React.Suspense fallback={null}>
+            <EditPaymentModal 
+              isOpen={isEditPaymentModalOpen}
+              onClose={() => {
+                setIsEditPaymentModalOpen(false);
+                setPayNotes('');
+                setPayerName('');
+              }}
+              editingPayment={editingPayment}
+              payType={payType}
+              setPayType={setPayType}
+              payAmount={payAmount}
+              setPayAmount={setPayAmount}
+              payDate={payDate}
+              setPayDate={setPayDate}
+              payNotes={payNotes}
+              setPayNotes={setPayNotes}
+              payerName={payerName}
+              setPayerName={setPayerName}
+              handleUpdatePayment={handleUpdatePayment}
+            />
+          </React.Suspense>
         )}
       </AnimatePresence>
 
       <AnimatePresence>
         {selectedHouseForBills && (
-          <BillDetailModal 
-            key="bill-detail-modal"
-            house={selectedHouseForBills} 
-            bills={bills} 
-            onClose={() => setSelectedHouseForBills(null)} 
-          />
+          <React.Suspense fallback={null}>
+            <BillDetailModal 
+              key="bill-detail-modal"
+              house={selectedHouseForBills} 
+              bills={bills} 
+              onClose={() => setSelectedHouseForBills(null)} 
+            />
+          </React.Suspense>
         )}
       </AnimatePresence>
 
       {/* Content View */}
       <motion.div variants={itemVariants}>
+        <React.Suspense fallback={
+          <div className="bg-white p-12 rounded-[2.5rem] border border-slate-100 shadow-sm flex flex-col items-center justify-center gap-3">
+            <div className="w-8 h-8 border-2 border-indigo-100 border-t-indigo-600 rounded-full animate-spin" />
+            <p className="text-xs font-semibold text-slate-400">Memuat modul...</p>
+          </div>
+        }>
         {viewMode === 'analytics' ? (
           <div className="space-y-6 animate-fade-in">
             <ResidentAnalytics houses={houses} />
@@ -2435,59 +2449,68 @@ export const ResidentManager: React.FC<ResidentManagerProps> = ({
         <p className="text-slate-500 font-bold">Konten Sedang Dimuat...</p>
       </div>
     )}
+        </React.Suspense>
       </motion.div>
 
       {/* Resident Detail Drawer */}
       <AnimatePresence>
         {isDrawerOpen && (
-          <ResidentDetailDrawer 
-            isOpen={isDrawerOpen}
-            onClose={() => setIsDrawerOpen(false)}
-            selectedResident={
-              selectedResident
-                ? (houses.find(h => h.id === selectedResident.id || (h.block === selectedResident.block && String(h.number) === String(selectedResident.number))) || selectedResident)
-                : null
-            }
-            selectedMonth={selectedMonth}
-            openPayModal={openPayModal}
-            setSelectedHouseForBills={setSelectedHouseForBills}
-            handleOpenEdit={handleOpenEdit}
-            handleDelete={handleDelete}
-          />
+          <React.Suspense fallback={null}>
+            <ResidentDetailDrawer 
+              isOpen={isDrawerOpen}
+              onClose={() => setIsDrawerOpen(false)}
+              selectedResident={
+                selectedResident
+                  ? (houses.find(h => h.id === selectedResident.id || (h.block === selectedResident.block && String(h.number) === String(selectedResident.number))) || selectedResident)
+                  : null
+              }
+              selectedMonth={selectedMonth}
+              openPayModal={openPayModal}
+              setSelectedHouseForBills={setSelectedHouseForBills}
+              handleOpenEdit={handleOpenEdit}
+              handleDelete={handleDelete}
+            />
+          </React.Suspense>
         )}
       </AnimatePresence>
 
-      <AddEditResidentModal 
-        role={role}
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        editingHouseId={editingHouseId}
-        formData={formData}
-        setFormData={setFormData}
-        handleSaveHouse={handleSaveHouse}
-        activeFormTab={activeFormTab}
-        setActiveFormTab={setActiveFormTab}
-        houses={houses}
-      />
+      {isModalOpen && (
+        <React.Suspense fallback={null}>
+          <AddEditResidentModal 
+            role={role}
+            isOpen={isModalOpen}
+            onClose={() => setIsModalOpen(false)}
+            editingHouseId={editingHouseId}
+            formData={formData}
+            setFormData={setFormData}
+            handleSaveHouse={handleSaveHouse}
+            activeFormTab={activeFormTab}
+            setActiveFormTab={setActiveFormTab}
+            houses={houses}
+          />
+        </React.Suspense>
+      )}
 
       {/* Smart Occupant Transition Modal */}
       {transitionModalData && (
-        <OccupantTransitionModal
-          isOpen={!!transitionModalData}
-          onClose={() => setTransitionModalData(null)}
-          oldHouse={transitionModalData.oldHouse}
-          newFormData={transitionModalData.newFormData}
-          onConfirm={(action, options) => {
-            const pendingData = transitionModalData.newFormData;
-            const oldH = transitionModalData.oldHouse;
-            setTransitionModalData(null);
-            if (action === 'move_out') {
-              executeSaveHouse(pendingData, oldH, options);
-            } else {
-              executeSaveHouse(pendingData, oldH);
-            }
-          }}
-        />
+        <React.Suspense fallback={null}>
+          <OccupantTransitionModal
+            isOpen={!!transitionModalData}
+            onClose={() => setTransitionModalData(null)}
+            oldHouse={transitionModalData.oldHouse}
+            newFormData={transitionModalData.newFormData}
+            onConfirm={(action, options) => {
+              const pendingData = transitionModalData.newFormData;
+              const oldH = transitionModalData.oldHouse;
+              setTransitionModalData(null);
+              if (action === 'move_out') {
+                executeSaveHouse(pendingData, oldH, options);
+              } else {
+                executeSaveHouse(pendingData, oldH);
+              }
+            }}
+          />
+        </React.Suspense>
       )}
 
       {/* Customizable Export & Print PDF Modal */}
@@ -3209,12 +3232,16 @@ export const ResidentManager: React.FC<ResidentManagerProps> = ({
         )}
       </AnimatePresence>
 
-      <ExcelImportModal
-        isOpen={isExcelImportOpen}
-        onClose={() => setIsExcelImportOpen(false)}
-        houses={houses}
-        onUpdateHouse={updateHouseData}
-      />
+      {isExcelImportOpen && (
+        <React.Suspense fallback={null}>
+          <ExcelImportModal
+            isOpen={isExcelImportOpen}
+            onClose={() => setIsExcelImportOpen(false)}
+            houses={houses}
+            onUpdateHouse={updateHouseData}
+          />
+        </React.Suspense>
+      )}
     </motion.div>
   );
 };

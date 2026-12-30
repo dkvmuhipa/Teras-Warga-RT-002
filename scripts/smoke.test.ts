@@ -8,6 +8,13 @@ import {
   parseSafeUploadDataUrl,
   sanitizeUploadFolder,
 } from '../api/_lib/firebaseAdmin.ts';
+import {
+  convertToDirectLink,
+  getDriveId,
+  getDriveThumbnail,
+  naturalSortBlockAndNumber,
+} from '../src/utils/driveAndSortUtils.ts';
+import { getRouteSubscriptionFlags } from '../src/utils/routeSubscriptions.ts';
 
 test('formatWitaDate keeps UTC late-evening timestamp on the next WITA calendar day', () => {
   // 2026-12-27 16:30 UTC === 2026-12-28 00:30 WITA
@@ -54,4 +61,62 @@ test('isRateLimited blocks after maxRequests within window', () => {
   assert.equal(isRateLimited(key, 2, 10_000), false);
   assert.equal(isRateLimited(key, 2, 10_000), false);
   assert.equal(isRateLimited(key, 2, 10_000), true);
+});
+
+test('naturalSortBlockAndNumber sorts RT blocks and house numbers naturally', () => {
+  const units = [
+    { block: 'C12', number: '1' },
+    { block: 'C5', number: '10' },
+    { block: 'C5', number: '2' },
+    { block: 'C5', number: '20' },
+    { block: 'C10', number: '8' },
+  ];
+  const sorted = units
+    .sort((a, b) => naturalSortBlockAndNumber(a.block, a.number, b.block, b.number))
+    .map((u) => `${u.block}-${u.number}`);
+  assert.deepEqual(sorted, ['C5-2', 'C5-10', 'C5-20', 'C10-8', 'C12-1']);
+});
+
+test('Google Drive URL helpers extract ID, convert direct link, and build thumbnail', () => {
+  const url = 'https://drive.google.com/file/d/abc123_XYZ-9/view?usp=sharing';
+  assert.equal(getDriveId(url), 'abc123_XYZ-9');
+  assert.equal(convertToDirectLink(url), 'https://drive.google.com/uc?export=view&id=abc123_XYZ-9');
+  assert.equal(getDriveThumbnail(url, 400), 'https://drive.google.com/thumbnail?id=abc123_XYZ-9&sz=w400');
+  assert.equal(getDriveId('https://example.com/photo.jpg'), null);
+  assert.equal(convertToDirectLink('https://example.com/photo.jpg'), 'https://example.com/photo.jpg');
+});
+
+test('getRouteSubscriptionFlags limits Firestore listeners to active route', () => {
+  const none = {
+    adminOnly: false,
+    financial: false,
+    umkm: false,
+    documents: false,
+    faq: false,
+    donations: false,
+    infoExtras: false,
+  };
+  assert.deepEqual(getRouteSubscriptionFlags('/', false), none);
+  assert.deepEqual(getRouteSubscriptionFlags('/services?tab=surat', false), none);
+  assert.deepEqual(getRouteSubscriptionFlags('/faq', false), { ...none, faq: true });
+  assert.deepEqual(getRouteSubscriptionFlags('/umkm', false), { ...none, umkm: true });
+  assert.deepEqual(getRouteSubscriptionFlags('/peta', false), { ...none, financial: true });
+  assert.deepEqual(getRouteSubscriptionFlags('/info', false), {
+    adminOnly: false,
+    financial: true,
+    umkm: true,
+    documents: true,
+    faq: true,
+    donations: true,
+    infoExtras: true,
+  });
+  assert.deepEqual(getRouteSubscriptionFlags('/admin', true), {
+    adminOnly: true,
+    financial: true,
+    umkm: true,
+    documents: true,
+    faq: true,
+    donations: true,
+    infoExtras: true,
+  });
 });
