@@ -19,6 +19,7 @@ import { generateHouses, RT_NAME } from '../../constants';
 import { Modal } from '../ui/Modal';
 import { toast } from 'sonner';
 import { openWhatsApp } from '../../services/whatsappService';
+import { useConfirm } from '../../context/ConfirmContext';
 
 export const getNormalizedHouseId = (h: Partial<House>): string => {
   if (h.block && h.number) {
@@ -109,6 +110,7 @@ interface RentalManagerProps {
 }
 
 export const RentalManager: React.FC<RentalManagerProps> = ({ houses = [] }) => {
+  const confirm = useConfirm();
   const [dbRentals, setDbRentals] = useState<RentalContract[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
@@ -563,7 +565,13 @@ export const RentalManager: React.FC<RentalManagerProps> = ({ houses = [] }) => 
 
   // Delete Rental
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Yakin ingin menghapus catatan kontrakan ini dari arsip RT?')) return;
+    const isConfirmed = await confirm({
+      title: 'Hapus Catatan Kontrakan',
+      message: 'Yakin ingin menghapus catatan kontrakan ini dari arsip RT?',
+      confirmLabel: 'Hapus Catatan',
+      isDanger: true,
+    });
+    if (!isConfirmed) return;
     try {
       if (!id.startsWith('house-db-')) {
         await deleteDocumentFromCollection('rentalContracts', id);

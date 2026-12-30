@@ -10,12 +10,14 @@ import {
   uploadImageToStorage, getDocumentPreviewUrl 
 } from '../../services/databaseService';
 import { toast } from 'sonner';
+import { useConfirm } from '../../context/ConfirmContext';
 
 interface IncomingMailManagerProps {
   incomingMails: IncomingMail[];
 }
 
 export const IncomingMailManager: React.FC<IncomingMailManagerProps> = ({ incomingMails }) => {
+  const confirm = useConfirm();
   const [searchTerm, setSearchTerm] = useState('');
   const [filterCategory, setFilterCategory] = useState<string>('All');
   const [filterStatus, setFilterStatus] = useState<string>('All');
@@ -130,7 +132,13 @@ export const IncomingMailManager: React.FC<IncomingMailManagerProps> = ({ incomi
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm('Apakah Anda yakin ingin menghapus arsip surat masuk ini?')) {
+    const isConfirmed = await confirm({
+      title: 'Hapus Surat Masuk',
+      message: 'Apakah Anda yakin ingin menghapus arsip surat masuk ini?',
+      confirmLabel: 'Hapus Arsip',
+      isDanger: true,
+    });
+    if (isConfirmed) {
       try {
         await deleteIncomingMailFromDb(id);
         toast.success('Surat Masuk berhasil dihapus');

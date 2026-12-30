@@ -19,6 +19,7 @@ import { safeJsonStringify, subscribeToSTBMRecords } from '../../services/databa
 import { useWeather } from '../../hooks/useWeather';
 import { Button } from '../ui/Button';
 import { toast } from 'sonner';
+import { FollowUpAndSummaryPanel } from './FollowUpAndSummaryPanel';
 
 import { CHECKPOINTS, RT_NAME } from '../../constants';
 
@@ -1005,6 +1006,13 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           </motion.div>
         </div>
       </div>
+
+      <FollowUpAndSummaryPanel
+        houses={houses}
+        cashFlow={cashFlow}
+        reports={reports}
+        letters={letters}
+      />
     </motion.div>
   );
 };

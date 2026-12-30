@@ -62,10 +62,9 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
     ]
   );
 
-  // Gateway Settings State
-  const [waGatewayUrl, setWaGatewayUrl] = React.useState(settings?.waGatewayUrl || 'https://api.whatsapp-gateway.local');
-  const [waApiKey, setWaApiKey] = React.useState(settings?.waApiKey || 'TERAS-WA-KEY-RT02-998');
-  const [waSessionStatus, setWaSessionStatus] = React.useState<'CONNECTED' | 'DISCONNECTED'>('CONNECTED');
+  // Gateway Settings State (saved to settings doc; live dispatch uses server env vars)
+  const [waGatewayUrl, setWaGatewayUrl] = React.useState(settings?.waGatewayUrl || '');
+  const [waApiKey, setWaApiKey] = React.useState(settings?.waApiKey || '');
 
   React.useEffect(() => {
     if (settings) {
@@ -187,8 +186,14 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
       try {
         const jsonText = event.target?.result as string;
         const parsed = JSON.parse(jsonText);
-        if (parsed) {
-          toast.info('Format file JSON valid — pemulihan otomatis belum diaktifkan demi keamanan data. Gunakan ekspor JSON untuk arsip cadangan.');
+        if (parsed && typeof parsed === 'object') {
+          const summaryParts: string[] = [];
+          if (Array.isArray(parsed.houses)) summaryParts.push(`${parsed.houses.length} rumah`);
+          if (Array.isArray(parsed.cashFlow)) summaryParts.push(`${parsed.cashFlow.length} kas`);
+          if (Array.isArray(parsed.reports)) summaryParts.push(`${parsed.reports.length} laporan`);
+          if (Array.isArray(parsed.letters)) summaryParts.push(`${parsed.letters.length} surat`);
+          const detail = summaryParts.length > 0 ? ` (${summaryParts.join(', ')})` : '';
+          toast.info(`Format JSON valid${detail}. Pemulihan otomatis belum diaktifkan demi keamanan data.`);
         }
       } catch (err) {
         toast.error('Format file JSON tidak valid.');
@@ -733,17 +738,17 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
 
               <div className="p-4 bg-[#0b141a] rounded-2xl border border-emerald-900/60 space-y-2 text-xs">
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-400 font-medium">Koneksi Sesi WA:</span>
-                  <span className="font-semibold text-emerald-400 bg-emerald-500/20 px-2 py-0.5 rounded-md border border-emerald-500/30">ONLINE (CONNECTED)</span>
+                  <span className="text-slate-400 font-medium">Sumber Konfigurasi Aktif:</span>
+                  <span className="font-semibold text-amber-300 bg-amber-500/20 px-2 py-0.5 rounded-md border border-amber-500/30">Environment Server</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-400 font-medium">Nomor Sesi Pengirim:</span>
-                  <span className="font-mono font-bold text-slate-200">+62 812-****-RT02</span>
+                  <span className="text-slate-400 font-medium">Cek Status Langsung:</span>
+                  <span className="font-mono font-bold text-slate-300">Belum Terhubung</span>
                 </div>
               </div>
 
               <p className="text-[10px] text-emerald-300/80 font-medium leading-relaxed">
-                Siaran pesan warga disalurkan melalui server tercepat dengan waktu jeda otomatis 1.5 detik per pesan demi menghindari spam.
+                Catatan: form ini menyimpan referensi catatan di pengaturan RT. Pengiriman WhatsApp otomatis dari server tetap membaca environment variable Vercel (bukan kunci dari browser ini).
               </p>
             </div>
           </div>

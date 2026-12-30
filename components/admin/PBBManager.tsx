@@ -415,9 +415,12 @@ export const PBBManager: React.FC<PBBManagerProps> = ({ houses = [], pdfConfig }
             </div>
 
             {/* Year Selector */}
-            <div className="flex items-center gap-1.5 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 self-start sm:self-auto shrink-0">
+            <div
+              className="flex items-center gap-1.5 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 self-start sm:self-auto shrink-0"
+              title="Label tahun pelaporan & ekspor PBB aktif (data per unit belum diarsipkan per tahun)."
+            >
               <Calendar size={13} className="text-slate-400" />
-              <span>Tahun Pajak:</span>
+              <span>Tahun Laporan:</span>
               <select
                 value={selectedYear}
                 onChange={(e) => setSelectedYear(e.target.value)}

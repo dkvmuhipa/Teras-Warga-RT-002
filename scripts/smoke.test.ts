@@ -24,7 +24,12 @@ import {
 } from '../services/localAiService.ts';
 import { API_ROUTES, resolveApiRoutePath } from '../api/index.ts';
 import { escapeRegExp, isAdminTabAllowed } from '../src/utils/adminAccess.ts';
-import { Role } from '../types.ts';
+import {
+  buildFollowUpQueue,
+  buildMonthlyWaSummary,
+  normalizeWhatsappNumber,
+} from '../src/utils/followUpQueue.ts';
+import { PaymentStatus, Role } from '../types.ts';
 
 test('formatWitaDate keeps UTC late-evening timestamp on the next WITA calendar day', () => {
   // 2026-12-27 16:30 UTC === 2026-12-28 00:30 WITA
@@ -215,4 +220,75 @@ test('adminAccess enforces RBAC on direct URL tabs, module flags, and escapes re
 
   const re = new RegExp(`(${escapeRegExp('Kas (RT) [2026]')})`, 'gi');
   assert.equal(re.test('Laporan Kas (RT) [2026]'), true);
+});
+
+test('followUpQueue normalizes WA numbers, sorts units naturally, and builds monthly summary', () => {
+  assert.equal(normalizeWhatsappNumber('0822-9113-0612'), '6282291130612');
+  assert.equal(normalizeWhatsappNumber('+62 812 3456 7890'), '6281234567890');
+  assert.equal(normalizeWhatsappNumber('81234567890'), '6281234567890');
+  assert.equal(normalizeWhatsappNumber('123'), null);
+  assert.equal(normalizeWhatsappNumber(''), null);
+
+  const sampleHouses = [
+    {
+      id: 'h1',
+      block: 'C5',
+      number: '10',
+      headOfFamily: 'Budi',
+      occupants: 3,
+      status: 'Occupied',
+      phone: '081234567890',
+      pbbPaymentStatus: 'Belum Lunas',
+      pbbSpptAtRt: 'Ada di RT',
+      pbbStatus: 'Belum Diambil',
+      pbbNop: '727100000000000001',
+      paymentStatusAir: PaymentStatus.UNPAID,
+      paymentStatusSampah: PaymentStatus.PAID,
+    },
+    {
+      id: 'h2',
+      block: 'C5',
+      number: '2',
+      headOfFamily: 'Ani',
+      occupants: 2,
+      status: 'Occupied',
+      phone: '082200001111',
+      pbbPaymentStatus: 'Lunas',
+      pbbSpptAtRt: 'Ada di RT',
+      pbbStatus: 'Sudah Diambil',
+      paymentStatusAir: PaymentStatus.PAID,
+      paymentStatusSampah: PaymentStatus.PAID,
+    },
+  ] as any[];
+
+  const pbbQueue = buildFollowUpQueue(sampleHouses, 'pbb_unpaid', { year: '2026', rtName: 'RT 002' });
+  assert.equal(pbbQueue.length, 1);
+  assert.equal(pbbQueue[0].unitLabel, 'C5-10');
+  assert.ok(pbbQueue[0].waUrl?.startsWith('https://wa.me/6281234567890?text='));
+  assert.ok(pbbQueue[0].message.includes('727100000000000001'));
+
+  const pickupQueue = buildFollowUpQueue(sampleHouses, 'pbb_pickup', { year: '2026', rtName: 'RT 002' });
+  assert.equal(pickupQueue.length, 1);
+
+  const iuranQueue = buildFollowUpQueue(sampleHouses, 'iuran_unpaid', { rtName: 'RT 002' });
+  assert.equal(iuranQueue.length, 1);
+  assert.ok(iuranQueue[0].badge.includes('Air'));
+
+  const summary = buildMonthlyWaSummary({
+    houses: sampleHouses,
+    cashFlow: [
+      { id: 'c1', date: '2026-12-05', description: 'Iuran', amount: 100000, type: 'Income', category: 'Iuran' },
+      { id: 'c2', date: '2026-12-10', description: 'Lampu', amount: 40000, type: 'Expense', category: 'Operasional' },
+    ],
+    reports: [
+      { id: 'r1', date: '2026-12-12', title: 'Lampu mati', description: '', category: 'Infrastruktur', status: 'Baru' } as any,
+    ],
+    monthKey: '2026-12',
+    rtName: 'RT 002',
+    pbbYear: '2026',
+  });
+  assert.ok(summary.includes('RINGKASAN BULANAN RT 002'));
+  assert.ok(summary.includes('100.000'));
+  assert.ok(summary.includes('60.000'));
+  assert.ok(summary.includes('1/2 unit (50%)'));
 });

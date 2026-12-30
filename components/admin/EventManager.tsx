@@ -6,12 +6,14 @@ import { Modal } from '../ui/Modal';
 import { addEventToDb, deleteEventFromDb, updateEventInDb } from '../../services/databaseService';
 import { generateAnnouncementDraft } from '../../services/geminiService';
 import { toast } from 'sonner';
+import { useConfirm } from '../../context/ConfirmContext';
 
 interface EventManagerProps {
   events: AppEvent[];
 }
 
 export const EventManager: React.FC<EventManagerProps> = ({ events }) => {
+  const confirm = useConfirm();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -111,7 +113,13 @@ export const EventManager: React.FC<EventManagerProps> = ({ events }) => {
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm("Apakah Anda yakin ingin menghapus acara ini secara permanen?")) {
+    const isConfirmed = await confirm({
+      title: 'Hapus Acara',
+      message: 'Apakah Anda yakin ingin menghapus acara ini secara permanen?',
+      confirmLabel: 'Hapus Acara',
+      isDanger: true,
+    });
+    if (isConfirmed) {
       try {
         await deleteEventFromDb(id);
         toast.success('Acara berhasil dihapus');
